@@ -98,7 +98,8 @@ saying(id PK, text TEXT, position INTEGER, created_at)
 ### Dictation details
 - Ask for microphone permission the first time, with a plain-English explanation.
 - `RecognizerIntent.EXTRA_PARTIAL_RESULTS` for live text. When the recognizer stops after a pause, restart it automatically until Dad taps stop.
-- Voice commands such as "slash" → ` / ` and "new line" → line break, to match how he already writes entries.
+- Voice commands: "slash" → ` / `, "new line", "new paragraph", "full stop", "comma", "question mark", "exclamation mark". Capital letters after `.`, `?`, `!`, ` / ` and new lines, to match how he already writes entries.
+- Stops by itself after about 3 silent listening rounds (roughly 15–30 seconds of quiet), keeps the screen awake while listening, and stops when he changes day or leaves the app.
 - Fallback: if speech recognition isn't available, the keyboard's own mic button still works in the text box.
 
 ---
@@ -134,7 +135,7 @@ Result on the real spreadsheet: 2,605 diary entries (2017-08-19 to 2025-06-12), 
 |---|---|---|
 | 0 ✅ | Project skeleton, CI building an APK, import script and in-app file import | 0.5 day |
 | 1 ✅ | Room DB, Today screen with typing and autosave, date navigation | 1 day |
-| 2 | **Dictation** (continuous, live, append, voice punctuation) | 1 day |
+| 2 ✅ | **Dictation** (continuous, live, append, voice punctuation) | 1 day |
 | 3 | Diary search (FTS, highlights) and browse list, entry view | 1 day |
 | 4 | Swim input (metres/lengths), swim list, totals, chart | 1 day |
 | 5 | Sayings list, settings, export to CSV/XLSX, backups, large-text and accessibility pass | 0.5–1 day |

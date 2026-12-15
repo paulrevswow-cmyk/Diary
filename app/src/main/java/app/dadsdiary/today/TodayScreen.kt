@@ -57,12 +57,13 @@ import java.time.ZoneOffset
 @Composable
 fun TodayScreen(modifier: Modifier = Modifier, vm: TodayViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val dictation by vm.dictationState.collectAsStateWithLifecycle()
     var pickingDate by rememberSaveable { mutableStateOf(false) }
 
     // Save when the app goes to the background, and when leaving this tab.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.flush() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onLeave() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResume() }
-    DisposableEffect(Unit) { onDispose { vm.flush() } }
+    DisposableEffect(Unit) { onDispose { vm.onLeave() } }
 
     val today = vm.today()
     Column(modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -83,18 +84,27 @@ fun TodayScreen(modifier: Modifier = Modifier, vm: TodayViewModel = viewModel())
         OutlinedTextField(
             value = state.text,
             onValueChange = vm::onTextChange,
-            readOnly = state.loading,
+            // Read-only while listening so speech and typing can't tread on each other.
+            readOnly = state.loading || dictation.listening,
             modifier = Modifier.fillMaxWidth().weight(1f),
             textStyle = MaterialTheme.typography.bodyLarge,
             placeholder = {
                 Text(
-                    if (state.loading) "" else "Nothing written for this day yet. Tap here to type.",
+                    if (state.loading) "" else "Nothing written for this day yet. Tap the button below to talk, or tap here to type.",
                     style = MaterialTheme.typography.bodyLarge,
                 )
             },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = true),
         )
         SaveIndicator(state.status, Modifier.align(Alignment.End).padding(top = 6.dp))
+        TalkControls(
+            state = dictation,
+            enabled = !state.loading,
+            onStart = vm::startDictation,
+            onStop = vm::stopDictation,
+            onDismissMessage = vm::clearDictationMessage,
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
 
     if (pickingDate) {
