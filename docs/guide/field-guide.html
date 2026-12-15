@@ -25,6 +25,10 @@
   .wide ol { columns: 2; column-gap: 26px; }
   footer { margin-top: 8px; border-top: 3px solid #111; padding-top: 6px; font-size: 13pt; display: flex; justify-content: space-between; gap: 12px; }
   footer strong { font-family: "Liberation Serif", serif; font-size: 14.5pt; }
+  .page2 { break-before: page; }
+  .page2 header h1 { font-size: 28pt; }
+  .flag { font-size: 44px; line-height: 1; width: 78px; text-align: center; }
+  .eg { border-left: 4px solid #7A5E12; padding: 2px 0 2px 8px; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -42,7 +46,7 @@
   <div>
     <div class="tag gold">FOR YOUR EYES ONLY · FIELD GUIDE</div>
     <h1>Mission Log</h1>
-    <p>Your diary and swims, on your phone. Look for the <b>gold gun-barrel icon</b> called <b>Mission Log</b>.</p>
+    <p>Your diary, swims and golf, on your phone. Look for the <b>gold gun-barrel icon</b> called <b>Mission Log</b>. <b>Golf: see over.</b></p>
   </div>
 </header>
 
@@ -122,6 +126,102 @@
   <div><strong>Nothing gets lost.</strong> Everything saves by itself, even if you close the app or the phone rings.</div>
   <div><strong>Stuck?</strong> “Transmission ended”: tap <b>Report in</b> again. “No signal”: check Wi-Fi. Anything else: ring HQ.</div>
 </footer>
+
+<div class="page2">
+<header>
+  <svg width="78" height="78" viewBox="0 0 108 108" aria-hidden="true">
+    <circle cx="54" cy="54" r="50" fill="#2E3035"/>
+    <circle cx="54" cy="54" r="50" fill="none" stroke="#B8922A" stroke-width="4"/>
+    <!-- A golf flag on the green. -->
+    <ellipse cx="54" cy="80" rx="28" ry="8" fill="#17181B"/>
+    <line x1="48" y1="24" x2="48" y2="80" stroke="#F4F1EA" stroke-width="4" stroke-linecap="round"/>
+    <path d="M50,24 L78,33 L50,42 Z" fill="#D4AF37"/>
+    <circle cx="66" cy="78" r="5" fill="#F4F1EA"/>
+  </svg>
+  <div>
+    <div class="tag gold">FOR YOUR EYES ONLY · FIELD GUIDE · THE LINKS</div>
+    <h1>Golf</h1>
+    <p>Every golf course within 50 miles, your rounds, and how you played against your handicap. Tap <b>Golf</b> at the bottom of the screen.</p>
+  </div>
+</header>
+
+<div class="grid">
+
+  <section class="card wide">
+    <h2><span class="n">8</span>Find courses near you</h2>
+    <ol>
+      <li>Tap the <b>Golf</b> tab (the little flag).</li>
+      <li>The first time, the phone asks to use your location: choose <b>Allow</b>.</li>
+      <li>Wait while it scans. Courses are listed <b>nearest first</b>.</li>
+      <li>Tap <b>All nearby</b>, <b>Played</b> or <b>Not played</b> to choose which to see.</li>
+      <li>Tap a course to open its page.</li>
+      <li>To look again: <b class="btn">Scan again for courses</b>, at the bottom.</li>
+    </ol>
+    <div class="tip">On the list, a <b class="gold">✓ gold tick</b> means you've played it, and a <b class="gold">big gold number</b> is your own score out of 10.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">9</span>Set your handicap</h2>
+    <ol>
+      <li>At the top of the Golf page, tap <b class="btn">Set it</b> (later: <b class="btn">Change</b>).</li>
+      <li>Type your handicap index, e.g. <b>18.4</b>, and tap <b>Save</b>.</li>
+    </ol>
+    <div class="tip">Plus handicap? Type <b>+</b> first, e.g. +1.2.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">10</span>Fill in the scorecard</h2>
+    <ol>
+      <li>Open the course and tap <b class="btn">Fill in from the scorecard</b>.</li>
+      <li>Type the <b>par</b>, <b>course rating</b> and <b>slope</b> for the tees you play. Tap <b>Save</b>.</li>
+    </ol>
+    <div class="tip">They're on the scorecard or club website.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">11</span>Log a round</h2>
+    <ol>
+      <li>Open the course and tap <b class="btn">+ Log a round</b>.</li>
+      <li>Check the date (tap it to change).</li>
+      <li>Type your <b>score</b>. Your handicap is already filled in.</li>
+      <li>Tap <b class="btn">Log it</b>.</li>
+    </ol>
+    <div class="tip">Made a mistake? Tap the round to change it, or <b>Scrub</b> to remove it.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">12</span>How did I do?</h2>
+    <p style="margin:0">Each round is checked against your handicap:</p>
+    <div class="eg"><b>“4 better than your handicap”</b>: great!<br><b>“3 over your handicap”</b>: not your day.</div>
+    <div class="tip">It needs your handicap and the course's par.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">13</span>Rate it out of 10</h2>
+    <ol>
+      <li>On the course page, under <b>Your verdict</b>, tap a number from <b>1</b> to <b>10</b>.</li>
+      <li>Played it before you had the app? Turn on <b>I've played here</b>.</li>
+    </ol>
+    <div class="tip">Tap your number again to clear it.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">14</span>Getting there</h2>
+    <ul>
+      <li><b class="btn">Directions</b> opens the map.</li>
+      <li><b class="btn">Website</b> for green fees and tee times.</li>
+      <li><b class="btn">Ring</b> calls the club.</li>
+    </ul>
+    <div class="tip">“Members only”? Ring first.</div>
+  </section>
+
+</div>
+
+<footer>
+  <div><strong>Course missing?</strong> Tap <b>Add a course that's missing</b> at the bottom of the list.</div>
+  <div><strong>No courses?</strong> Check Wi-Fi or mobile data, then tap <b>Try again</b>.</div>
+</footer>
+</div>
 
 </body>
 </html>
