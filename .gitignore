@@ -22,3 +22,4 @@ keystore.properties
 
 # Python
 __pycache__/
+mission-log-backup*.json

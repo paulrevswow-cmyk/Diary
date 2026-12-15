@@ -75,7 +75,7 @@ fun SwimmingScreen(modifier: Modifier = Modifier, vm: SwimmingViewModel = viewMo
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(min = 64.dp),
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(28.dp))
-                Text("  Add a swim", style = MaterialTheme.typography.titleMedium)
+                Text("  Log a swim mission", style = MaterialTheme.typography.titleMedium)
             }
         }
 
@@ -100,7 +100,7 @@ fun SwimmingScreen(modifier: Modifier = Modifier, vm: SwimmingViewModel = viewMo
 
         item(key = "list-heading") {
             Text(
-                if (list.isEmpty()) "No swims yet." else "All swims",
+                if (list.isEmpty()) "No missions logged yet." else "Mission record",
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
             )

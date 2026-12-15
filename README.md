@@ -1,6 +1,6 @@
-# Diary
+# Mission Log (Diary)
 
-A simple Android app for Dad: dictate a diary entry, search old entries, and log
+A simple, spy-themed Android app for Dad: dictate a diary entry, search old entries, and log
 the metres swum each day. See [PLAN.md](PLAN.md) for the full plan.
 
 > **This repository is public.** Diary text, the spreadsheet and the signing key
@@ -45,7 +45,7 @@ python3 tools/import_xlsx.py path/to/Diary.xlsx private/diary-import.json
 ```
 
 Send `private/diary-import.json` to the phone (email, WhatsApp, Drive…). On first
-launch the app shows **Load diary file**: tap it and pick the file.
+launch the app shows **Load the mission file**: tap it and pick the file.
 
 The converter:
 - merges diary rows that share a date into one entry (joined with ` / `),
@@ -55,9 +55,9 @@ The converter:
 
 ## Getting a copy of Dad's diary
 
-In the app: Diary tab → ⋮ → **Settings and backup** → **Send diary as Excel file**,
-then pick email or WhatsApp. **Save a backup file** writes a file that **Restore from a
-backup file** loads back (for example onto a new phone). The phone also backs the app up
+In the app: **Files** tab → ⋮ → **Q Branch: settings and backup** → **Send the files to
+HQ (Excel)**, then pick email or WhatsApp. **Save a secret backup** writes a file that
+**Restore from a secret backup** loads back (for example onto a new phone). The phone also backs the app up
 to its Google account automatically when Google backup is on.
 
 ## Development

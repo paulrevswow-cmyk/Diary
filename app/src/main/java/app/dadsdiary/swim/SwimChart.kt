@@ -37,8 +37,9 @@ fun SwimChart(
 ) {
     val measurer = rememberTextMeasurer()
     val barColor = MaterialTheme.colorScheme.primary
-    val gridColor = Color(0xFFE0E3E7)
-    val axisText = TextStyle(color = Color(0xFF5F6368), fontSize = 13.sp)
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val baselineColor = MaterialTheme.colorScheme.outline
+    val axisText = TextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
     val ticks = SwimStats.niceTicks(bars.maxOfOrNull { it.metres } ?: 0)
     val top = ticks.last().toFloat()
 
@@ -93,7 +94,7 @@ fun SwimChart(
             drawText(text, topLeft = Offset(cx - text.size.width / 2f, plotBottom + 4.dp.toPx()))
         }
         // Baseline.
-        drawLine(Color(0xFFBDC1C6), Offset(left, plotBottom), Offset(size.width, plotBottom), strokeWidth = 1.dp.toPx())
+        drawLine(baselineColor, Offset(left, plotBottom), Offset(size.width, plotBottom), strokeWidth = 1.dp.toPx())
     }
 }
 

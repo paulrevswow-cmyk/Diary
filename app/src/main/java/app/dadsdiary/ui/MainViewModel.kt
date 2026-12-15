@@ -65,7 +65,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 markSetUp()
                 ImportState.Done(
-                    "Loaded ${summary.diaryEntries} diary entries, ${summary.swims} swims " +
+                    "Files received: ${summary.diaryEntries} reports, ${summary.swims} swims " +
                         "and ${summary.sayings} sayings.",
                 )
             } catch (e: IllegalArgumentException) {

@@ -35,6 +35,15 @@ Swim totals by year, worked out from the raw rows:
 
 ---
 
+## 3a. Spy theme (added after phase 5)
+
+The app is called **Mission Log**: black and gold, serif headings, a rifled gun-barrel
+motif on the welcome screen and icon. It's inspired by spy films, but uses no official
+007 logo, typeface or music. Wording is spy-flavoured throughout (tabs **Report**, **Files**,
+**Training**; **Report in** to dictate; **Q Branch** for settings), with every label
+still saying plainly what it does. All text keeps at least 7:1 contrast, apart from the
+large white-on-red "listening" button at 5.6:1.
+
 ## 4. Screens
 
 ### 4.1 Today (home screen)

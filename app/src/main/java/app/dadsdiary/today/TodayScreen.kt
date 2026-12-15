@@ -93,12 +93,12 @@ fun TodayScreen(
             ) {
                 if (onBackToDiary != null) {
                     OutlinedButton(onClick = onBackToDiary, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Back to diary")
+                        Text("Back to the files")
                     }
                 }
                 if (state.date != today) {
                     OutlinedButton(onClick = vm::goToToday, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Go to today")
+                        Text("Today's report")
                     }
                 }
             }
@@ -113,7 +113,7 @@ fun TodayScreen(
             textStyle = MaterialTheme.typography.bodyLarge,
             placeholder = {
                 Text(
-                    if (state.loading) "" else "Nothing written for this day yet. Tap the button below to talk, or tap here to type.",
+                    if (state.loading) "" else "No report filed for this day. Tap Report in below to talk, or tap here to type.",
                     style = MaterialTheme.typography.bodyLarge,
                 )
             },
@@ -121,7 +121,7 @@ fun TodayScreen(
         )
         SaveIndicator(state.status, Modifier.align(Alignment.End).padding(top = 6.dp))
         SwimRow(
-            text = swim?.let { "Swam ${it.describe()}" } ?: "No swim. Tap to add one.",
+            text = swim?.let { "Training: swam ${it.describe()}" } ?: "No training logged. Tap to log a swim.",
             onClick = { editingSwim = true },
             modifier = Modifier.padding(top = 8.dp),
         )
@@ -175,9 +175,11 @@ private fun DateHeader(
                 .semantics(mergeDescendants = true) { heading() },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            date.relativeText(today)?.let {
-                Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            }
+            Text(
+                "MISSION LOG" + (date.relativeText(today)?.let { " · ${it.uppercase()}" } ?: ""),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(date.longText(), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                 Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -192,9 +194,9 @@ private fun DateHeader(
 @Composable
 private fun SaveIndicator(status: SaveStatus, modifier: Modifier = Modifier) {
     val (text, ok) = when (status) {
-        SaveStatus.Saved -> "Saved" to true
-        SaveStatus.Unsaved, SaveStatus.Saving -> "Saving…" to true
-        SaveStatus.Failed -> "Couldn't save. Will try again." to false
+        SaveStatus.Saved -> "Secured" to true
+        SaveStatus.Unsaved, SaveStatus.Saving -> "Securing…" to true
+        SaveStatus.Failed -> "Couldn't secure it. Will try again." to false
     }
     Row(
         modifier.semantics(mergeDescendants = true) { contentDescription = text },

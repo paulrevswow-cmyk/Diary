@@ -92,7 +92,7 @@ fun TalkControls(
             enabled = enabled || state.listening,
             modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
             colors = if (state.listening) {
-                ButtonDefaults.buttonColors(containerColor = Color.Listening, contentColor = MaterialTheme.colorScheme.onPrimary)
+                ButtonDefaults.buttonColors(containerColor = Color.Listening, contentColor = androidx.compose.ui.graphics.Color.White)
             } else {
                 ButtonDefaults.buttonColors()
             },
@@ -104,7 +104,7 @@ fun TalkControls(
                     modifier = Modifier.size(32.dp),
                 )
                 Text(
-                    if (state.listening) "Listening… tap to stop" else "Tap to talk",
+                    if (state.listening) "Listening… tap to end transmission" else "Report in",
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
@@ -122,7 +122,7 @@ fun TalkControls(
         }
 
         val message = when {
-            state.stoppedForSilence -> "Stopped listening because it went quiet. Tap to talk again."
+            state.stoppedForSilence -> "Transmission ended because it went quiet. Tap Report in to carry on."
             else -> state.error?.message()
         }
         if (message != null) {
@@ -139,10 +139,10 @@ fun TalkControls(
     when (dialog) {
         MicDialog.Explain -> AlertDialog(
             onDismissRequest = { dialog = null },
-            title = { Text("Use the microphone?") },
+            title = { Text("Permission to listen in?") },
             text = {
                 Text(
-                    "To write your diary by talking, the app needs to hear you. " +
+                    "To file your reports by talking, the app needs to hear you. " +
                         "On the next screen, choose \"While using the app\" or \"Allow\".",
                     style = MaterialTheme.typography.bodyLarge,
                 )
@@ -156,10 +156,10 @@ fun TalkControls(
         )
         MicDialog.OpenSettings -> AlertDialog(
             onDismissRequest = { dialog = null },
-            title = { Text("Microphone is turned off") },
+            title = { Text("Listening is switched off") },
             text = {
                 Text(
-                    "The microphone has been turned off for this app. To talk instead of typing, " +
+                    "The microphone has been turned off for this app. To report in by talking, " +
                         "tap Open settings, then Permissions, then Microphone, and choose Allow.",
                     style = MaterialTheme.typography.bodyLarge,
                 )
@@ -180,17 +180,17 @@ fun TalkControls(
 }
 
 private object Color {
-    val Listening = androidx.compose.ui.graphics.Color(0xFFB3261E)
+    val Listening = app.dadsdiary.ui.theme.Spy.Signal
 }
 
 private fun DictationError.message(): String = when (this) {
     DictationError.NotAvailable ->
-        "Talking isn't available on this phone. You can still use the microphone key on the keyboard."
+        "Reporting in by voice isn't available on this phone. You can still use the microphone key on the keyboard."
     DictationError.NoPermission -> "The app isn't allowed to use the microphone."
-    DictationError.Network -> "Talking needs an internet connection on this phone. Check Wi-Fi or mobile data."
+    DictationError.Network -> "No signal. Talking needs an internet connection on this phone. Check Wi-Fi or mobile data."
     DictationError.LanguageUnavailable ->
         "Speech for your language isn't downloaded on this phone. It may need an internet connection."
-    DictationError.Other -> "Something went wrong with listening. Tap to try again."
+    DictationError.Other -> "The transmission was interrupted. Tap Report in to try again."
 }
 
 private fun Context.hasMicPermission() =

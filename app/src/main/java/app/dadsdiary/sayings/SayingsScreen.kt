@@ -56,18 +56,18 @@ fun SayingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Sayings
     val editing = editingText?.let { Editing(editingId, it) }
 
     Column(modifier.fillMaxSize()) {
-        ScreenHeader("Ste P sayings", onBack)
+        ScreenHeader("The Ste P dossier", onBack)
         Button(
             onClick = { editingId = null; editingText = "" },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(min = 56.dp),
         ) {
             Icon(Icons.Filled.Add, contentDescription = null)
-            Text("  Add a saying", style = MaterialTheme.typography.titleMedium)
+            Text("  Add intel", style = MaterialTheme.typography.titleMedium)
         }
         val list = sayings
         when {
             list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { CircularProgressIndicator(Modifier.padding(24.dp)) }
-            list.isEmpty() -> Text("No sayings yet.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+            list.isEmpty() -> Text("The dossier is empty.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
                 itemsIndexed(list, key = { _, s -> s.id }) { i, s -> SayingRow(i + 1, s) { editingId = s.id; editingText = s.text } }
             }
@@ -96,16 +96,16 @@ private fun SayingRow(number: Int, saying: Saying, onClick: () -> Unit) {
 private fun EditSayingDialog(editing: Editing, onSave: (String) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(editing.text) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    val speak = rememberSpeechInput("Say the saying") { heard -> text = VoiceText.join(text.trimEnd(), VoiceText.format(heard)) }
+    val speak = rememberSpeechInput("Say the intel") { heard -> text = VoiceText.join(text.trimEnd(), VoiceText.format(heard)) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete this saying?") },
+            title = { Text("Shred this intel?") },
             text = { Text(editing.text, style = MaterialTheme.typography.bodyLarge) },
-            confirmButton = { TextButton(onClick = { onDelete?.invoke() }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
+            confirmButton = { TextButton(onClick = { onDelete?.invoke() }) { Text("Shred", color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep it") } },
         )
         return
@@ -113,7 +113,7 @@ private fun EditSayingDialog(editing: Editing, onSave: (String) -> Unit, onDelet
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (editing.id == null) "New saying" else "Change saying") },
+        title = { Text(if (editing.id == null) "New intel" else "Change intel") },
         text = {
             OutlinedTextField(
                 value = text,
@@ -130,7 +130,7 @@ private fun EditSayingDialog(editing: Editing, onSave: (String) -> Unit, onDelet
         confirmButton = { TextButton(onClick = { onSave(text) }, enabled = text.isNotBlank()) { Text("Save") } },
         dismissButton = {
             androidx.compose.foundation.layout.Row {
-                if (onDelete != null) TextButton(onClick = { confirmDelete = true }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                if (onDelete != null) TextButton(onClick = { confirmDelete = true }) { Text("Shred", color = MaterialTheme.colorScheme.error) }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
         },

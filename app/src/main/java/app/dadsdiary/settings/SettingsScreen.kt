@@ -67,7 +67,7 @@ fun SettingsScreen(
     }
 
     Column(modifier.fillMaxSize()) {
-        ScreenHeader("Settings and backup", onBack)
+        ScreenHeader("Q Branch", onBack)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -85,14 +85,14 @@ fun SettingsScreen(
             Text("Up early / Work till 11 / Swim, 40 lengths", style = MaterialTheme.typography.bodyLarge)
 
             HorizontalDivider()
-            Section("Swimming")
+            Section("Training")
             PoolLength(vm)
 
             HorizontalDivider()
-            Section("Backup")
+            Section("Safeguarding the files")
             Text(
-                "Your phone backs the diary up to your Google account by itself, if Google backup is turned on. " +
-                    "For an extra copy, send it to family as an Excel file, or save a backup file.",
+                "Your phone backs the files up to your Google account by itself, if Google backup is turned on. " +
+                    "For an extra copy, send them to HQ (family) as an Excel file, or save a secret backup.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
@@ -101,20 +101,20 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodyMedium,
             )
             Button(onClick = vm::sendExcel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text("Send diary as Excel file")
+                Text("Send the files to HQ (Excel)")
             }
             OutlinedButton(
                 onClick = { saveFile.launch(vm.backupFileName()) },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text("Save a backup file") }
+            ) { Text("Save a secret backup") }
             OutlinedButton(onClick = onRestore, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text("Restore from a backup file")
+                Text("Restore from a secret backup")
             }
             if (busy) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
 
             HorizontalDivider()
-            Text("Diary version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
+            Text("Mission Log version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
         }
     }
 
@@ -127,7 +127,7 @@ fun SettingsScreen(
                 .putExtra(Intent.EXTRA_SUBJECT, e.subject)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             try {
-                context.startActivity(Intent.createChooser(send, "Send diary with…"))
+                context.startActivity(Intent.createChooser(send, "Send the files with…"))
             } catch (_: ActivityNotFoundException) {}
         }
         is SettingsEvent.Message -> AlertDialog(

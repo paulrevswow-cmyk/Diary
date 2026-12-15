@@ -45,7 +45,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         _lastBackup.value = settings.lastBackupMillis
     }
 
-    fun backupFileName() = "diary-backup-${LocalDate.now()}.json"
+    fun backupFileName() = "mission-log-backup-${LocalDate.now()}.json"
 
     /** Writes an Excel copy of everything and asks to share it (email, WhatsApp, Drive…). */
     fun sendExcel() = work {
@@ -53,13 +53,13 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         val file = withContext(Dispatchers.IO) {
             val dir = File(app.cacheDir, "exports").apply { mkdirs() }
             dir.listFiles()?.forEach { it.delete() } // only keep the latest
-            val f = File(dir, "Diary-${LocalDate.now()}.xlsx")
+            val f = File(dir, "Mission-Log-${LocalDate.now()}.xlsx")
             f.outputStream().use { XlsxWriter.write(DiaryWorkbook.sheets(db.exportBackup()), it) }
             f
         }
         markBackedUp()
         val uri = FileProvider.getUriForFile(app, "${app.packageName}.files", file)
-        SettingsEvent.Share(uri, "Diary up to ${LocalDate.now()}")
+        SettingsEvent.Share(uri, "Mission Log files up to ${LocalDate.now()}")
     }
 
     /** Writes a backup file (the app's own format, which "Restore" loads back) to where Dad chose. */
@@ -69,10 +69,10 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             val data = db.exportBackup()
             app.contentResolver.openOutputStream(uri, "wt")?.use { it.write(BackupFile.encode(data).toByteArray()) }
                 ?: throw IllegalStateException("Couldn't open the file to write")
-            "${data.diary.size} diary entries, ${data.swims.size} swims and ${data.sayings.size} sayings"
+            "${data.diary.size} reports, ${data.swims.size} swims and ${data.sayings.size} sayings"
         }
         markBackedUp()
-        SettingsEvent.Message("Backup saved: $summary.")
+        SettingsEvent.Message("Secret backup saved: $summary.")
     }
 
     private fun work(block: suspend () -> SettingsEvent) {

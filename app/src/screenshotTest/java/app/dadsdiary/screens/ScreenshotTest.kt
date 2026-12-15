@@ -68,15 +68,15 @@ class ScreenshotTest {
     fun screens() {
         compose.mainClock.advanceTimeBy(2_000)
         shot("1-today")
-        compose.onNodeWithText("Diary").performClick()
+        compose.onNodeWithText("Files").performClick()
         shot("2-diary")
-        compose.onNodeWithText("Search your diary").performClick()
-        compose.onNodeWithText("Search your diary").performTextInput("golf dave")
+        compose.onNodeWithText("Search the files").performClick()
+        compose.onNodeWithText("Search the files").performTextInput("golf dave")
         compose.mainClock.advanceTimeBy(1_000)
         shot("3-search")
-        compose.onNodeWithText("Swimming").performClick()
+        compose.onNodeWithText("Training").performClick()
         shot("4-swimming")
-        compose.onNodeWithText("Add a swim").performClick()
+        compose.onNodeWithText("  Log a swim mission").performClick()
         shot("5-swim-dialog")
     }
 }

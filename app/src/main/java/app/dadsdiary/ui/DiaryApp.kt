@@ -51,9 +51,9 @@ import java.text.NumberFormat
 private enum class Overlay { Sayings, Settings }
 
 private enum class Tab(val label: String, val icon: ImageVector) {
-    Today("Today", Icons.Filled.EditNote),
-    Diary("Diary", Icons.Filled.Search),
-    Swimming("Swimming", Icons.Filled.Pool),
+    Today("Report", Icons.Filled.EditNote),
+    Diary("Files", Icons.Filled.Search),
+    Swimming("Training", Icons.Filled.Pool),
 }
 
 @Composable
@@ -141,33 +141,35 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
     if (confirmReplace) {
         AlertDialog(
             onDismissRequest = { confirmReplace = false },
-            title = { Text("Replace everything?") },
+            title = { Text("Replace all the files?") },
             text = {
                 Text(
-                    "Loading a file deletes every diary entry, swim and saying now in the app and " +
+                    "Loading a file shreds every report, swim and saying now in the app and " +
                         "puts the file's contents in their place.",
                     style = MaterialTheme.typography.bodyLarge,
                 )
             },
             confirmButton = {
-                TextButton(onClick = { confirmReplace = false; startImport() }) { Text("Replace") }
+                TextButton(onClick = { confirmReplace = false; startImport() }) { Text("Replace them") }
             },
             dismissButton = { TextButton(onClick = { confirmReplace = false }) { Text("Cancel") } },
         )
     }
 
     when (val s = importState) {
-        is ImportState.Done -> MessageDialog("All done", s.message, vm::dismissImportMessage)
-        is ImportState.Failed -> MessageDialog("Couldn't load the file", s.message, vm::dismissImportMessage)
+        is ImportState.Done -> MessageDialog("Mission accomplished", s.message, vm::dismissImportMessage)
+        is ImportState.Failed -> MessageDialog("Mission failed", s.message, vm::dismissImportMessage)
         else -> Unit
     }
 }
 
 @Composable
 private fun FirstRun(onImport: () -> Unit, onStartEmpty: () -> Unit, working: Boolean) {
-    Text("Welcome to your Diary", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+    app.dadsdiary.ui.GunBarrel()
+    Text("WELCOME, AGENT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+    Text("Your Mission Log", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
     Text(
-        "To bring in your old diary and swims, tap the button below and choose the diary file you were sent.",
+        "To bring in your old diary and swims, tap the button below and choose the mission file you were sent.",
         style = MaterialTheme.typography.bodyLarge,
         textAlign = TextAlign.Center,
     )
@@ -175,10 +177,10 @@ private fun FirstRun(onImport: () -> Unit, onStartEmpty: () -> Unit, working: Bo
         CircularProgressIndicator()
     } else {
         Button(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
-            Text("Load diary file")
+            Text("Load the mission file")
         }
         TextButton(onClick = onStartEmpty, modifier = Modifier.heightIn(min = 56.dp)) {
-            Text("No file? Start an empty diary")
+            Text("No file? Start a fresh log")
         }
     }
 }

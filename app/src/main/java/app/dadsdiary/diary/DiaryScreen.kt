@@ -70,7 +70,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK)
-private val Highlight = SpanStyle(fontWeight = FontWeight.Bold, background = androidx.compose.ui.graphics.Color(0xFFFFE58A))
+// Matching words: black on gold, like a highlighter on a classified file.
+private val Highlight = SpanStyle(fontWeight = FontWeight.Bold, color = app.dadsdiary.ui.theme.Spy.Black, background = app.dadsdiary.ui.theme.Spy.Gold)
 
 @Composable
 fun DiaryScreen(
@@ -107,7 +108,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onOpenSayi
     val speechIntent = remember {
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Say what to look for")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Say what to look for in the files")
     }
     val canSpeak = remember { speechIntent.resolveActivity(context.packageManager) != null }
 
@@ -118,7 +119,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onOpenSayi
             modifier = Modifier.weight(1f),
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge,
-            placeholder = { Text("Search your diary", style = MaterialTheme.typography.bodyLarge) },
+            placeholder = { Text("Search the files", style = MaterialTheme.typography.bodyLarge) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
                 when {
@@ -139,11 +140,11 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onOpenSayi
             IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More options") }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("Ste P sayings", style = MaterialTheme.typography.bodyLarge) },
+                    text = { Text("The Ste P dossier", style = MaterialTheme.typography.bodyLarge) },
                     onClick = { menuOpen = false; onOpenSayings() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Settings and backup", style = MaterialTheme.typography.bodyLarge) },
+                    text = { Text("Q Branch: settings and backup", style = MaterialTheme.typography.bodyLarge) },
                     onClick = { menuOpen = false; onOpenSettings() },
                 )
             }
@@ -155,7 +156,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onOpenSayi
 @Composable
 private fun BrowseList(list: BrowseList, onOpenEntry: (LocalDate) -> Unit) {
     if (list.rows.isEmpty()) {
-        Message("No diary entries yet. Write one on the Today tab.")
+        Message("No files yet. File a report on the Report tab.")
         return
     }
     val listState = rememberLazyListState()
@@ -195,7 +196,7 @@ private fun BrowseList(list: BrowseList, onOpenEntry: (LocalDate) -> Unit) {
 private fun OnThisDayCard(entries: List<EntryPreview>, onOpenEntry: (LocalDate) -> Unit) {
     ElevatedCard(Modifier.fillMaxWidth().padding(12.dp)) {
         Text(
-            "On this day",
+            "From the archives: on this day",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 16.dp, top = 12.dp).semantics { heading() },
@@ -235,7 +236,7 @@ private fun MonthHeader(row: BrowseRow.MonthHeader) {
 @Composable
 private fun EntryRow(date: LocalDate, text: AnnotatedString, onOpenEntry: (LocalDate) -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Open this day") { onOpenEntry(date) }
+        Modifier.fillMaxWidth().clickable(onClickLabel = "Open this file") { onOpenEntry(date) }
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(date.longText(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
@@ -249,13 +250,13 @@ private fun SearchResultsList(found: SearchResults.Found, onOpenEntry: (LocalDat
     val n = found.hits.size
     val what = found.words.joinToString(" ")
     if (n == 0) {
-        Message("Nothing found for “$what”. Try fewer words or a different spelling.")
+        Message("No files found for “$what”. Try fewer words or a different spelling.")
         return
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item(key = "count") {
             Text(
-                "${NumberFormat.getIntegerInstance().format(n)} ${if (n == 1) "entry" else "entries"} found for “$what”",
+                "${NumberFormat.getIntegerInstance().format(n)} ${if (n == 1) "file" else "files"} found for “$what”",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )

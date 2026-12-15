@@ -79,7 +79,7 @@ fun SwimDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (current == null) "Add a swim" else "Change swim") },
+        title = { Text(if (current == null) "Log a swim mission" else "Change swim mission") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(
@@ -143,13 +143,13 @@ fun SwimDialog(
                         onSave(day, DaySwim(day, result.metres, result.lengths, result.poolMetres))
                     }
                 }
-            }) { Text("Save") }
+            }) { Text("Log it") }
         },
         dismissButton = {
             Row {
                 if (current != null) {
                     TextButton(onClick = { onSave(day, null) }) {
-                        Text("Remove", color = MaterialTheme.colorScheme.error)
+                        Text("Scrub", color = MaterialTheme.colorScheme.error)
                     }
                 }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
