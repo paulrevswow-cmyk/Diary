@@ -39,11 +39,23 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
         _query.value = text
     }
 
+    // Remembered between visits, like the text size.
+    private val prefs = app.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+    private val _order = MutableStateFlow(
+        FilesOrder.entries.firstOrNull { it.name == prefs.getString("files_order", null) } ?: FilesOrder.NewestFirst,
+    )
+    val order: StateFlow<FilesOrder> = _order.asStateFlow()
+
+    fun setOrder(order: FilesOrder) {
+        prefs.edit().putString("files_order", order.name).apply()
+        _order.value = order
+    }
+
     /** The browse list. Recomputed whenever entries change; "On this day" uses today's date. */
     val browse: StateFlow<BrowseList?> = run {
         val today = LocalDate.now()
-        combine(dao.previews(), dao.onThisDay(today.toString().substring(5), today.toString())) { all, otd ->
-            buildBrowseList(all, otd)
+        combine(dao.previews(), dao.onThisDay(today.toString().substring(5), today.toString()), _order) { all, otd, order ->
+            buildBrowseList(all, otd, order)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -57,8 +69,9 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
                 flowOf(SearchResults.None)
             } else {
                 val words = SearchQuery.words(typed)
-                dao.search(match, SearchQuery.START, SearchQuery.END)
-                    .map<List<SearchHit>, SearchResults> { SearchResults.Found(words, it) }
+                combine<List<SearchHit>, FilesOrder, SearchResults>(dao.search(match, SearchQuery.START, SearchQuery.END), _order) { hits, order ->
+                    SearchResults.Found(words, if (order == FilesOrder.OldestFirst) hits.reversed() else hits)
+                }
                     .onStart { emit(SearchResults.Searching) }
             }
         }

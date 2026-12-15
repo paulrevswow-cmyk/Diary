@@ -37,6 +37,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -70,6 +73,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK)
+private val shortMonth = DateTimeFormatter.ofPattern("MMM", Locale.UK)
 // Matching words: black on gold, like a highlighter on a classified file.
 private val Highlight = SpanStyle(fontWeight = FontWeight.Bold, color = app.dadsdiary.ui.theme.Spy.Black, background = app.dadsdiary.ui.theme.Spy.Gold)
 
@@ -84,11 +88,14 @@ fun DiaryScreen(
     val query by vm.query.collectAsStateWithLifecycle()
     val results by vm.results.collectAsStateWithLifecycle()
     val browse by vm.browse.collectAsStateWithLifecycle()
+    val order by vm.order.collectAsStateWithLifecycle()
 
     Column(modifier.fillMaxSize()) {
         SearchBar(query = query, onQueryChange = vm::setQuery, onOpenSayings = onOpenSayings, onOpenSettings = onOpenSettings)
+        OrderPicker(order, vm::setOrder)
         when (val r = results) {
-            SearchResults.None -> browse?.let { BrowseList(it, onOpenEntry) } ?: Loading()
+            // key(order): a new order starts again from the top of the list.
+            SearchResults.None -> browse?.let { androidx.compose.runtime.key(order) { BrowseList(it, onOpenEntry) } } ?: Loading()
             SearchResults.Searching -> Loading()
             is SearchResults.Found -> SearchResultsList(r, onOpenEntry)
         }
@@ -152,6 +159,20 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onOpenSayi
     }
 }
 
+/** Newest first or oldest first: applies to the list and to search results. */
+@Composable
+private fun OrderPicker(order: FilesOrder, onChange: (FilesOrder) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
+        FilesOrder.entries.forEachIndexed { i, o ->
+            SegmentedButton(
+                selected = order == o,
+                onClick = { onChange(o) },
+                shape = SegmentedButtonDefaults.itemShape(i, FilesOrder.entries.size),
+            ) { Text(o.label, style = MaterialTheme.typography.labelLarge) }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BrowseList(list: BrowseList, onOpenEntry: (LocalDate) -> Unit) {
@@ -162,18 +183,39 @@ private fun BrowseList(list: BrowseList, onOpenEntry: (LocalDate) -> Unit) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
+    // The year and month at the top of the list: their buttons are lit.
+    // derivedStateOf: only redraw the buttons when these change, not on every scroll step.
+    val currentMonth by remember(list) {
+        derivedStateOf { list.monthStarts.lastOrNull { it.second <= listState.firstVisibleItemIndex }?.first }
+    }
+    val currentYear = currentMonth?.year ?: list.yearStarts.firstOrNull()?.first
+
     if (list.yearStarts.size > 1) {
-        // Jump to a year: highlights the year currently at the top of the list.
-        // derivedStateOf: only redraw the buttons when the year changes, not on every scroll step.
-        val currentYear by remember(list) {
-            derivedStateOf { list.yearStarts.lastOrNull { it.second <= listState.firstVisibleItemIndex }?.first }
-        }
         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(list.yearStarts, key = { it.first }) { (year, index) ->
                 FilterChip(
                     selected = year == currentYear,
                     onClick = { scope.launch { listState.scrollToItem(index) } },
                     label = { Text(year.toString(), style = MaterialTheme.typography.labelLarge) },
+                )
+            }
+        }
+    }
+    // Jump to a month of the year on screen.
+    val months = list.monthsOf(currentYear)
+    if (list.monthStarts.size > 1 && months.isNotEmpty()) {
+        val monthRow = rememberLazyListState()
+        // Keep the lit month in view as the list scrolls.
+        androidx.compose.runtime.LaunchedEffect(currentMonth, currentYear) {
+            val i = months.indexOfFirst { it.first == currentMonth }
+            if (i >= 0) monthRow.animateScrollToItem(maxOf(0, i - 2))
+        }
+        LazyRow(state = monthRow, contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(months, key = { it.first.toString() }) { (month, index) ->
+                FilterChip(
+                    selected = month == currentMonth,
+                    onClick = { scope.launch { listState.scrollToItem(index) } },
+                    label = { Text(month.format(shortMonth), style = MaterialTheme.typography.labelLarge) },
                 )
             }
         }

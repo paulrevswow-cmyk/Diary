@@ -54,4 +54,37 @@ class BrowseListTest {
         assertTrue(list.rows.isEmpty())
         assertTrue(list.yearStarts.isEmpty())
     }
+
+    @Test
+    fun monthStartsPointAtEachMonthHeading() {
+        val list = buildBrowseList(
+            listOf(e("2025-06-12"), e("2025-06-10"), e("2025-05-01"), e("2024-12-31")),
+            onThisDay = listOf(e("2020-12-15")),
+        )
+        assertEquals(
+            listOf(YearMonth.of(2025, 6) to 1, YearMonth.of(2025, 5) to 4, YearMonth.of(2024, 12) to 6),
+            list.monthStarts,
+        )
+        assertEquals(listOf(YearMonth.of(2025, 6), YearMonth.of(2025, 5)), list.monthsOf(2025).map { it.first })
+        assertEquals(emptyList<Pair<YearMonth, Int>>(), list.monthsOf(null))
+    }
+
+    @Test
+    fun oldestFirstTurnsTheWholeListRound() {
+        val list = buildBrowseList(
+            listOf(e("2025-06-12"), e("2025-06-10"), e("2024-12-31")),
+            onThisDay = listOf(e("2020-12-15")),
+            order = FilesOrder.OldestFirst,
+        )
+        val shape = list.rows.map {
+            when (it) {
+                is BrowseRow.MonthHeader -> "${it.month}(${it.count})"
+                is BrowseRow.Entry -> it.entry.date
+                is BrowseRow.OnThisDay -> "otd"
+            }
+        }
+        assertEquals(listOf("otd", "2024-12(1)", "2024-12-31", "2025-06(2)", "2025-06-10", "2025-06-12"), shape)
+        assertEquals(listOf(2024 to 1, 2025 to 3), list.yearStarts)
+        assertEquals(listOf(YearMonth.of(2024, 12) to 1, YearMonth.of(2025, 6) to 3), list.monthStarts)
+    }
 }
