@@ -53,6 +53,13 @@ The converter:
 - skips blank entries, zero distances and the spreadsheet's yearly total rows,
 - brings in the "Ste P Sayings" sheet as a separate list.
 
+## Getting a copy of Dad's diary
+
+In the app: Diary tab → ⋮ → **Settings and backup** → **Send diary as Excel file**,
+then pick email or WhatsApp. **Save a backup file** writes a file that **Restore from a
+backup file** loads back (for example onto a new phone). The phone also backs the app up
+to its Google account automatically when Google backup is on.
+
 ## Development
 
 Kotlin, Jetpack Compose, Room (SQLite with full-text search), minSdk 26.
@@ -67,3 +74,12 @@ python3 -m unittest tools/test_import_xlsx.py
 
 `PrivateFileTest` also checks the real `private/diary-import.json` when it exists
 locally. It is skipped in CI.
+
+To render the main screens to PNGs without a phone (Robolectric; downloads large Android
+images the first time):
+
+```bash
+./gradlew testDebugUnitTest -Pscreenshots --tests '*ScreenshotTest*'
+```
+
+Images are written to `app/build/screenshots/`.

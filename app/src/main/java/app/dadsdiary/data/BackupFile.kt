@@ -38,6 +38,9 @@ data class BackupFile(
         const val VERSION = 1
 
         private val json = Json { ignoreUnknownKeys = true }
+        private val prettyJson = Json { prettyPrint = true }
+
+        fun encode(file: BackupFile): String = prettyJson.encodeToString(serializer(), file)
         private val isoDate = Regex("""\d{4}-\d{2}-\d{2}""")
 
         /** Parses and checks a backup file. Throws [IllegalArgumentException] with a readable message. */

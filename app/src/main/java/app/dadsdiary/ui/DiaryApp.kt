@@ -40,9 +40,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import app.dadsdiary.diary.DiaryScreen
 import app.dadsdiary.swim.SwimmingScreen
+import app.dadsdiary.sayings.SayingsScreen
+import app.dadsdiary.settings.SettingsScreen
+import androidx.activity.compose.BackHandler
 import app.dadsdiary.today.TodayScreen
 import app.dadsdiary.today.TodayViewModel
 import java.text.NumberFormat
+
+/** Screens opened from the Diary tab's menu, shown in place of the tab's content. */
+private enum class Overlay { Sayings, Settings }
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     Today("Today", Icons.Filled.EditNote),
@@ -59,6 +65,8 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
     var confirmReplace by rememberSaveable { mutableStateOf(false) }
     // True after opening an entry from the Diary tab, so Today can offer "Back to search".
     var openedFromDiary by rememberSaveable { mutableStateOf(false) }
+    var overlay by rememberSaveable { mutableStateOf<Overlay?>(null) }
+    BackHandler(enabled = overlay != null) { overlay = null }
     val todayVm: TodayViewModel = viewModel()
     // Keeps each tab's scroll position and other UI state while on another tab.
     val tabState = rememberSaveableStateHolder()
@@ -74,7 +82,7 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
-                        onClick = { tab = t; openedFromDiary = false },
+                        onClick = { tab = t; openedFromDiary = false; overlay = null },
                         icon = { Icon(t.icon, contentDescription = null) },
                         label = { Text(t.label, style = MaterialTheme.typography.labelMedium) },
                     )
@@ -85,7 +93,13 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
         val c = counts
         val firstRun = c != null && c.isEmpty && !setUpDone
         val loadFile = { if (c == null || c.isEmpty) startImport() else confirmReplace = true }
-        if (c != null && !firstRun) {
+        if (c != null && !firstRun && overlay != null) {
+            when (overlay) {
+                Overlay.Sayings -> SayingsScreen(onBack = { overlay = null }, modifier = Modifier.padding(padding))
+                Overlay.Settings -> SettingsScreen(onBack = { overlay = null }, onRestore = loadFile, modifier = Modifier.padding(padding))
+                null -> Unit
+            }
+        } else if (c != null && !firstRun) {
             tabState.SaveableStateProvider(tab.name) {
                 when (tab) {
                     Tab.Today -> TodayScreen(
@@ -100,7 +114,8 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
                             openedFromDiary = true
                             tab = Tab.Today
                         },
-                        onLoadFile = loadFile,
+                        onOpenSayings = { overlay = Overlay.Sayings },
+                        onOpenSettings = { overlay = Overlay.Settings },
                         modifier = Modifier.padding(padding),
                     )
                 }

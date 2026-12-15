@@ -10,6 +10,10 @@ plugins {
 // Without them, only the debug build can be installed.
 val keystorePath: String? = System.getenv("DIARY_KEYSTORE_PATH")
 
+// Screenshot tests (src/screenshotTest) only build on request, as they need Robolectric's large
+// Android images: ./gradlew testDebugUnitTest -Pscreenshots --tests '*ScreenshotTest*'
+val screenshots = project.hasProperty("screenshots")
+
 android {
     namespace = "app.dadsdiary"
     compileSdk = 35
@@ -47,12 +51,15 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    if (screenshots) sourceSets["test"].java.srcDir("src/screenshotTest/java")
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
-            // Screenshot tests only run on request (-Pscreenshots); they need Robolectric's large Android images.
-            if (project.hasProperty("screenshots")) test.systemProperty("screenshots", "true") else test.exclude("**/screens/**")
+            if (screenshots) test.systemProperty("screenshots", "true")
         }
     }
 }
@@ -81,12 +88,14 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.robolectric)
-    testImplementation(libs.roborazzi)
-    testImplementation(libs.roborazzi.compose)
-    testImplementation(platform(libs.compose.bom))
-    testImplementation(libs.compose.ui.test.junit4)
-    debugImplementation(libs.compose.ui.test.manifest)
+    if (screenshots) {
+        testImplementation(libs.robolectric)
+        testImplementation(libs.roborazzi)
+        testImplementation(libs.roborazzi.compose)
+        testImplementation(platform(libs.compose.bom))
+        testImplementation(libs.compose.ui.test.junit4)
+        debugImplementation(libs.compose.ui.test.manifest)
+    }
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.test.runner)

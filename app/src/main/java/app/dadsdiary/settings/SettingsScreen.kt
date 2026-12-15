@@ -1,0 +1,173 @@
+package app.dadsdiary.settings
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.dadsdiary.BuildConfig
+import app.dadsdiary.swim.SwimInput
+import app.dadsdiary.today.longText
+import app.dadsdiary.ui.ScreenHeader
+import java.time.Instant
+import java.time.ZoneId
+
+@Composable
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onRestore: () -> Unit,
+    modifier: Modifier = Modifier,
+    vm: SettingsViewModel = viewModel(),
+) {
+    val context = LocalContext.current
+    val textSize by vm.settings.textSize.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    val event by vm.event.collectAsStateWithLifecycle()
+    val lastBackup by vm.lastBackup.collectAsStateWithLifecycle()
+
+    val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.saveBackup(uri)
+    }
+
+    Column(modifier.fillMaxSize()) {
+        ScreenHeader("Settings and backup", onBack)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Section("Text size")
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                TextSize.entries.forEachIndexed { i, size ->
+                    SegmentedButton(
+                        selected = textSize == size,
+                        onClick = { vm.settings.setTextSize(size) },
+                        shape = SegmentedButtonDefaults.itemShape(i, TextSize.entries.size),
+                    ) { Text(size.label, style = MaterialTheme.typography.labelMedium) }
+                }
+            }
+            Text("Up early / Work till 11 / Swim, 40 lengths", style = MaterialTheme.typography.bodyLarge)
+
+            HorizontalDivider()
+            Section("Swimming")
+            PoolLength(vm)
+
+            HorizontalDivider()
+            Section("Backup")
+            Text(
+                "Your phone backs the diary up to your Google account by itself, if Google backup is turned on. " +
+                    "For an extra copy, send it to family as an Excel file, or save a backup file.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                "Last copy made: " + if (lastBackup == 0L) "never" else
+                    Instant.ofEpochMilli(lastBackup).atZone(ZoneId.systemDefault()).toLocalDate().longText(),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Button(onClick = vm::sendExcel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text("Send diary as Excel file")
+            }
+            OutlinedButton(
+                onClick = { saveFile.launch(vm.backupFileName()) },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) { Text("Save a backup file") }
+            OutlinedButton(onClick = onRestore, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text("Restore from a backup file")
+            }
+            if (busy) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+
+            HorizontalDivider()
+            Text("Diary version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+
+    when (val e = event) {
+        is SettingsEvent.Share -> LaunchedEffect(e) {
+            vm.eventHandled()
+            val send = Intent(Intent.ACTION_SEND)
+                .setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .putExtra(Intent.EXTRA_STREAM, e.uri)
+                .putExtra(Intent.EXTRA_SUBJECT, e.subject)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            try {
+                context.startActivity(Intent.createChooser(send, "Send diary with…"))
+            } catch (_: ActivityNotFoundException) {}
+        }
+        is SettingsEvent.Message -> AlertDialog(
+            onDismissRequest = vm::eventHandled,
+            text = { Text(e.text, style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = { TextButton(onClick = vm::eventHandled) { Text("OK") } },
+        )
+        null -> Unit
+    }
+}
+
+@Composable
+private fun Section(title: String) {
+    Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
+}
+
+@Composable
+private fun PoolLength(vm: SettingsViewModel) {
+    var text by rememberSaveable { mutableStateOf(vm.swimPrefs.poolMetres.toString()) }
+    val value = text.trim().toIntOrNull()
+    val valid = value != null && value in SwimInput.POOL_RANGE
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Pool length", style = MaterialTheme.typography.bodyLarge)
+        OutlinedTextField(
+            value = text,
+            onValueChange = {
+                text = it.take(3)
+                it.trim().toIntOrNull()?.takeIf { v -> v in SwimInput.POOL_RANGE }?.let { v -> vm.swimPrefs.poolMetres = v }
+            },
+            modifier = Modifier.width(90.dp),
+            singleLine = true,
+            isError = !valid,
+            textStyle = MaterialTheme.typography.bodyLarge,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+        Text("metres", style = MaterialTheme.typography.bodyLarge)
+    }
+    Text(
+        if (valid) "Used when you enter a swim as lengths." else "Enter a number from ${SwimInput.POOL_RANGE.first} to ${SwimInput.POOL_RANGE.last}.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (valid) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
+    )
+}

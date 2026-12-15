@@ -4,6 +4,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 
@@ -33,7 +36,11 @@ private val typography = Typography(
     labelMedium = base.labelMedium.copy(fontSize = 16.sp, lineHeight = 22.sp),
 )
 
+/** [textScale] is the app's own text-size setting, on top of the phone's font size. */
 @Composable
-fun DiaryTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, typography = typography, content = content)
+fun DiaryTheme(textScale: Float = 1f, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * textScale)) {
+        MaterialTheme(colorScheme = colors, typography = typography, content = content)
+    }
 }

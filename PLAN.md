@@ -126,7 +126,8 @@ Result on the real spreadsheet: 2,605 diary entries (2017-08-19 to 2025-06-12), 
 ## 7. Backup and export
 
 - **Android Auto Backup** (to Dad's Google account) turned on for the database. This is free and needs no setup on his side.
-- **Export a backup file** (the §6 JSON format, which the app can load back in) and **export to Excel/CSV** from Settings, in the same Date / Day / Entry and Date / Day / Distance layout, so the data is never locked in the app.
+- **Send diary as Excel file** (Settings): an .xlsx laid out like the original spreadsheet (Diary, Exercise with correct yearly totals, Ste P Sayings), shared through the phone's Share menu: email, WhatsApp, Drive.
+- **Save a backup file / Restore from a backup file**: the §6 JSON format, so the data is never locked in the app.
 - Exporting now and then is how you'll see his diary and swims. There's no cloud sync, by choice.
 
 ---
@@ -140,7 +141,7 @@ Result on the real spreadsheet: 2,605 diary entries (2017-08-19 to 2025-06-12), 
 | 2 ✅ | **Dictation** (continuous, live, append, voice punctuation) | 1 day |
 | 3 ✅ | Diary search (FTS, highlights) and browse list, entry view | 1 day |
 | 4 ✅ | Swim input (metres/lengths), swim list, totals, chart | 1 day |
-| 5 | Sayings list, settings, export to CSV/XLSX, backups, large-text and accessibility pass | 0.5–1 day |
+| 5 ✅ | Sayings list, settings, export to CSV/XLSX, backups, large-text and accessibility pass | 0.5–1 day |
 | 6 | Test on a real phone with Dad, then adjust button sizes and wording | ongoing |
 
 **Install:** download the APK from GitHub Actions, then sideload it onto Dad's phone (allow "install unknown apps" once). The Play Store isn't needed for one user. Google Play internal testing is an option if you want automatic updates.

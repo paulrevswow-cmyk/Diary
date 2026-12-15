@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,7 +75,8 @@ private val Highlight = SpanStyle(fontWeight = FontWeight.Bold, background = and
 @Composable
 fun DiaryScreen(
     onOpenEntry: (LocalDate) -> Unit,
-    onLoadFile: () -> Unit,
+    onOpenSayings: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     vm: DiaryViewModel = viewModel(),
 ) {
@@ -83,7 +85,7 @@ fun DiaryScreen(
     val browse by vm.browse.collectAsStateWithLifecycle()
 
     Column(modifier.fillMaxSize()) {
-        SearchBar(query = query, onQueryChange = vm::setQuery, onLoadFile = onLoadFile)
+        SearchBar(query = query, onQueryChange = vm::setQuery, onOpenSayings = onOpenSayings, onOpenSettings = onOpenSettings)
         when (val r = results) {
             SearchResults.None -> browse?.let { BrowseList(it, onOpenEntry) } ?: Loading()
             SearchResults.Searching -> Loading()
@@ -93,7 +95,7 @@ fun DiaryScreen(
 }
 
 @Composable
-private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onLoadFile: () -> Unit) {
+private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onOpenSayings: () -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     var menuOpen by remember { mutableStateOf(false) }
@@ -137,8 +139,12 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onLoadFile
             IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More options") }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("Load a diary file…", style = MaterialTheme.typography.bodyLarge) },
-                    onClick = { menuOpen = false; onLoadFile() },
+                    text = { Text("Ste P sayings", style = MaterialTheme.typography.bodyLarge) },
+                    onClick = { menuOpen = false; onOpenSayings() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Settings and backup", style = MaterialTheme.typography.bodyLarge) },
+                    onClick = { menuOpen = false; onOpenSettings() },
                 )
             }
         }
@@ -157,8 +163,10 @@ private fun BrowseList(list: BrowseList, onOpenEntry: (LocalDate) -> Unit) {
 
     if (list.yearStarts.size > 1) {
         // Jump to a year: highlights the year currently at the top of the list.
-        val firstVisible = listState.firstVisibleItemIndex
-        val currentYear = list.yearStarts.lastOrNull { it.second <= firstVisible }?.first
+        // derivedStateOf: only redraw the buttons when the year changes, not on every scroll step.
+        val currentYear by remember(list) {
+            derivedStateOf { list.yearStarts.lastOrNull { it.second <= listState.firstVisibleItemIndex }?.first }
+        }
         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(list.yearStarts, key = { it.first }) { (year, index) ->
                 FilterChip(

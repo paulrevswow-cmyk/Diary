@@ -101,4 +101,19 @@ interface SayingDao {
 
     @Query("SELECT * FROM saying ORDER BY position, id")
     suspend fun all(): List<Saying>
+
+    @Query("SELECT * FROM saying ORDER BY position, id")
+    fun observeAll(): Flow<List<Saying>>
+
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM saying")
+    suspend fun nextPosition(): Int
+
+    @Insert
+    suspend fun insert(saying: Saying): Long
+
+    @Query("UPDATE saying SET text = :text WHERE id = :id")
+    suspend fun updateText(id: Long, text: String)
+
+    @Query("DELETE FROM saying WHERE id = :id")
+    suspend fun delete(id: Long)
 }
