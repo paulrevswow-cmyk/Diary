@@ -65,7 +65,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun DiaryApp(vm: MainViewModel = viewModel()) {
+fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
     val counts by vm.counts.collectAsStateWithLifecycle()
     val importState by vm.importState.collectAsStateWithLifecycle()
     val setUpDone by vm.setUpDone.collectAsStateWithLifecycle()
@@ -76,6 +76,15 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
     var overlay by rememberSaveable { mutableStateOf<Overlay?>(null) }
     BackHandler(enabled = overlay != null) { overlay = null }
     val todayVm: TodayViewModel = viewModel()
+    // The reminder notification was tapped: straight to today's report.
+    androidx.compose.runtime.LaunchedEffect(openReport) {
+        if (openReport > 0) {
+            overlay = null
+            tab = Tab.Today
+            openedFromDiary = false
+            todayVm.open(java.time.LocalDate.now())
+        }
+    }
     // Keeps each tab's scroll position and other UI state while on another tab.
     val tabState = rememberSaveableStateHolder()
 

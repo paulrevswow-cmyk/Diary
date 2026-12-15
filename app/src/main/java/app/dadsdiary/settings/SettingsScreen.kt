@@ -89,6 +89,10 @@ fun SettingsScreen(
             PoolLength(vm)
 
             HorizontalDivider()
+            Section("Daily reminder")
+            app.dadsdiary.reminder.DailyReminderSettings()
+
+            HorizontalDivider()
             Section("Safeguarding the files")
             Text(
                 "Your phone backs the files up to your Google account by itself, if Google backup is turned on. " +
