@@ -25,56 +25,77 @@ data class FoundCourse(
     val privateClub: Boolean = false,
 )
 
+/** The course finder answered, but was too busy (or ran out of time) to do the search. */
+class FinderBusyException(message: String) : IOException(message)
+
 /**
- * Finds golf courses with OpenStreetMap's free Overpass service. Only the search point is sent:
+ * Finds golf courses with OpenStreetMap's free Overpass service. Only the search area is sent:
  * no account, key or anything about Dad.
  */
 object Overpass {
-    private val servers = listOf(
+    /** Public Overpass servers, tried in turn. They're run by volunteers and are sometimes busy. */
+    val servers = listOf(
         "https://overpass-api.de/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter",
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     )
 
+    /**
+     * A box just big enough to hold the 50-mile circle; [parse] trims it to the circle. A box is
+     * far cheaper for the server than an "around" search, and the small timeout and memory
+     * declared here let a busy server fit the request in sooner.
+     */
     fun query(centre: Place, miles: Double = Geo.SEARCH_MILES): String {
-        val r = Math.round(miles * Geo.METRES_PER_MILE)
-        val at = "around:$r,${"%.4f".format(java.util.Locale.ROOT, centre.lat)},${"%.4f".format(java.util.Locale.ROOT, centre.lon)}"
-        return """
-            [out:json][timeout:90];
-            (
-              way["leisure"="golf_course"]($at);
-              relation["leisure"="golf_course"]($at);
-              node["leisure"="golf_course"]($at);
-            );
-            out center tags;
-        """.trimIndent()
+        val dLat = miles / 69.0
+        val dLon = miles / (69.17 * kotlin.math.cos(Math.toRadians(centre.lat))).coerceAtLeast(1.0)
+        fun f(x: Double) = "%.4f".format(java.util.Locale.ROOT, x)
+        val box = "${f(centre.lat - dLat)},${f(centre.lon - dLon)},${f(centre.lat + dLat)},${f(centre.lon + dLon)}"
+        return "[out:json][timeout:60][maxsize:67108864][bbox:$box];nwr[\"leisure\"=\"golf_course\"];out center tags;"
     }
 
-    /** Asks each server in turn. Throws [IOException] if none answer. Call off the main thread. */
-    fun fetch(centre: Place, miles: Double = Geo.SEARCH_MILES): List<FoundCourse> {
+    /**
+     * Asks each server in turn, and goes round twice more, after a pause, if they were all busy (busy servers usually say so within a second).
+     * Throws [FinderBusyException] if a server answered but was busy, or [IOException] if none
+     * could be reached. Blocks: call off the main thread.
+     */
+    fun fetch(centre: Place, miles: Double = Geo.SEARCH_MILES, rounds: Int = 3, pauseMs: Long = 3_000): List<FoundCourse> {
         val body = "data=" + URLEncoder.encode(query(centre, miles), "UTF-8")
-        var last: IOException? = null
-        for (server in servers) {
-            try {
-                val conn = URL(server).openConnection() as HttpURLConnection
+        var busy: FinderBusyException? = null
+        var unreachable: IOException? = null
+        repeat(rounds) { round ->
+            if (round > 0) Thread.sleep(pauseMs)
+            for (server in servers) {
                 try {
-                    conn.requestMethod = "POST"
-                    conn.connectTimeout = 20_000
-                    conn.readTimeout = 100_000
-                    conn.doOutput = true
-                    conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-                    conn.setRequestProperty("User-Agent", "MissionLog-Android/1.0 (personal diary app)")
-                    conn.outputStream.use { it.write(body.toByteArray()) }
-                    if (conn.responseCode != 200) throw IOException("Server said ${conn.responseCode}")
-                    val text = conn.inputStream.use { it.readBytes().decodeToString() }
-                    return parse(text, centre, miles)
-                } finally {
-                    conn.disconnect()
+                    return parse(post(server, body), centre, miles)
+                } catch (e: FinderBusyException) {
+                    busy = e
+                } catch (e: IOException) {
+                    unreachable = e
                 }
-            } catch (e: IOException) {
-                last = e
             }
         }
-        throw last ?: IOException("No server answered")
+        throw busy ?: unreachable ?: IOException("No server answered")
+    }
+
+    private fun post(server: String, body: String): String {
+        val conn = URL(server).openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 75_000
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+            conn.setRequestProperty("Accept", "application/json")
+            conn.setRequestProperty("User-Agent", "MissionLog-Android/1.0 (personal diary app)")
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            if (code == 429 || code == 503 || code == 504) throw FinderBusyException("$server is busy ($code)")
+            if (code != 200) throw IOException("$server said $code")
+            return conn.inputStream.use { it.readBytes().decodeToString() }
+        } finally {
+            conn.disconnect()
+        }
     }
 
     /**
@@ -86,8 +107,14 @@ object Overpass {
         val root = try {
             Json.parseToJsonElement(text).jsonObject
         } catch (e: Exception) {
+            // Busy servers send an HTML error page, sometimes even with "200 OK".
+            if (text.contains("too busy") || text.contains("runtime error") || text.contains("rate_limited")) {
+                throw FinderBusyException("The course finder is busy")
+            }
             throw IOException("Unexpected answer from the course finder", e)
         }
+        // A search that ran out of time or memory says so here, and its results would be incomplete.
+        root.str("remark")?.let { if (it.contains("runtime error")) throw FinderBusyException(it) }
         val elements = root["elements"]?.jsonArray ?: return emptyList()
         val found = elements.mapNotNull { el ->
             val o = el.jsonObject

@@ -198,7 +198,7 @@ private fun StatusCard(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(28.dp))
                 Text(
-                    if (status == Status.Locating) "Finding where you are…" else "Scanning for golf courses within 50 miles…",
+                    if (status == Status.Locating) "Finding where you are…" else "Scanning for golf courses within 50 miles… This can take a minute.",
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }

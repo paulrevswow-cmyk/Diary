@@ -80,14 +80,27 @@ class OverpassTest {
     @Test
     fun emptyAndBadAnswers() {
         assertTrue(Overpass.parse("""{"elements":[]}""", centre).isEmpty())
-        assertThrows(IOException::class.java) { Overpass.parse("<html>Too busy</html>", centre) }
+        assertThrows(IOException::class.java) { Overpass.parse("<html>Not found</html>", centre) }
     }
 
     @Test
-    fun queryAsksForCoursesAroundThePoint() {
-        val q = Overpass.query(Place(51.12345678, -0.5))
-        assertTrue(q.contains("""way["leisure"="golf_course"](around:80467,51.1235,-0.5000)"""))
-        assertTrue(q.contains("out center tags;"))
+    fun queryAsksForCoursesInABoxAroundThePoint() {
+        val q = Overpass.query(Place(51.5, -0.5))
+        // 50 miles is 0.7246° of latitude, and 1.1612° of longitude at 51.5° north.
+        assertTrue(q, q.contains("[bbox:50.7754,-1.6612,52.2246,0.6612]"))
+        assertTrue(q.contains("""nwr["leisure"="golf_course"];"""))
+        assertTrue(q.startsWith("[out:json]"))
+        assertTrue(q.endsWith("out center tags;"))
+    }
+
+    @Test
+    fun busyAnswersAreRecognised() {
+        val html = "<?xml version=\"1.0\"?><html><body><p>Error: runtime error: open64 ... The server is probably too busy to handle your request.</p></body></html>"
+        assertThrows(FinderBusyException::class.java) { Overpass.parse(html, centre) }
+        val timedOut = """{"elements":[{"type":"node","id":1,"lat":52.0,"lon":-1.0,"tags":{"name":"Half A Golf Club"}}],"remark":"runtime error: Query timed out in \"query\" at line 1 after 61 seconds."}"""
+        assertThrows(FinderBusyException::class.java) { Overpass.parse(timedOut, centre) }
+        // Other remarks are harmless.
+        assertEquals(1, Overpass.parse("""{"elements":[{"type":"node","id":1,"lat":52.0,"lon":-1.0,"tags":{"name":"A Golf Club"}}],"remark":"note"}""", centre).size)
     }
 
     @Test

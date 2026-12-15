@@ -92,8 +92,10 @@ class GolfViewModel(app: Application) : AndroidViewModel(app) {
             prefs.lastScanPlace = place
             prefs.lastScanAt = System.currentTimeMillis()
             Status.Scanned(found.size, new)
+        } catch (e: FinderBusyException) {
+            Status.Problem("The course finder is busy right now (it's a free service). Please try again in a few minutes.")
         } catch (e: IOException) {
-            Status.Problem("Couldn't reach the course finder. Check you're online, then tap Scan again.")
+            Status.Problem("Couldn't reach the course finder. Check Wi-Fi or mobile data is on, then tap Try again.")
         }
     }
 
