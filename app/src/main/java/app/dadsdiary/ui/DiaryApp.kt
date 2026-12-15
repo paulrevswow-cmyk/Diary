@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import app.dadsdiary.diary.DiaryScreen
+import app.dadsdiary.swim.SwimmingScreen
 import app.dadsdiary.today.TodayScreen
 import app.dadsdiary.today.TodayViewModel
 import java.text.NumberFormat
@@ -84,7 +85,7 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
         val c = counts
         val firstRun = c != null && c.isEmpty && !setUpDone
         val loadFile = { if (c == null || c.isEmpty) startImport() else confirmReplace = true }
-        if (c != null && !firstRun && tab != Tab.Swimming) {
+        if (c != null && !firstRun) {
             tabState.SaveableStateProvider(tab.name) {
                 when (tab) {
                     Tab.Today -> TodayScreen(
@@ -92,7 +93,8 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
                         vm = todayVm,
                         onBackToDiary = if (openedFromDiary) ({ tab = Tab.Diary; openedFromDiary = false }) else null,
                     )
-                    else -> DiaryScreen(
+                    Tab.Swimming -> SwimmingScreen(Modifier.padding(padding))
+                    Tab.Diary -> DiaryScreen(
                         onOpenEntry = { date ->
                             todayVm.open(date)
                             openedFromDiary = true
@@ -116,7 +118,6 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
                         onStartEmpty = vm::startEmpty,
                         working = importState == ImportState.Working,
                     )
-                    else -> SwimmingPlaceholder(c)
                 }
             }
         }
@@ -165,18 +166,6 @@ private fun FirstRun(onImport: () -> Unit, onStartEmpty: () -> Unit, working: Bo
             Text("No file? Start an empty diary")
         }
     }
-}
-
-/** Temporary screen until phase 4 builds the real one. */
-@Composable
-private fun SwimmingPlaceholder(c: Counts) {
-    val n = NumberFormat.getIntegerInstance()
-    Text("Swimming", style = MaterialTheme.typography.headlineMedium)
-    Text(
-        "${n.format(c.swims)} swims, ${n.format(c.swimMetres)} metres in total. Charts are coming soon.",
-        style = MaterialTheme.typography.bodyLarge,
-        textAlign = TextAlign.Center,
-    )
 }
 
 @Composable

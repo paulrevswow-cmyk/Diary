@@ -50,6 +50,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.dadsdiary.ui.PickDateDialog
+import app.dadsdiary.swim.SwimDialog
+import app.dadsdiary.swim.describe
+import androidx.compose.material.icons.filled.Pool
+import androidx.compose.material3.OutlinedCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -63,7 +68,9 @@ fun TodayScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val dictation by vm.dictationState.collectAsStateWithLifecycle()
+    val swim by vm.swim.collectAsStateWithLifecycle()
     var pickingDate by rememberSaveable { mutableStateOf(false) }
+    var editingSwim by rememberSaveable { mutableStateOf(false) }
 
     // Save when the app goes to the background, and when leaving this tab.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onLeave() }
@@ -113,6 +120,11 @@ fun TodayScreen(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = true),
         )
         SaveIndicator(state.status, Modifier.align(Alignment.End).padding(top = 6.dp))
+        SwimRow(
+            text = swim?.let { "Swam ${it.describe()}" } ?: "No swim. Tap to add one.",
+            onClick = { editingSwim = true },
+            modifier = Modifier.padding(top = 8.dp),
+        )
         TalkControls(
             state = dictation,
             enabled = !state.loading,
@@ -120,6 +132,19 @@ fun TodayScreen(
             onStop = vm::stopDictation,
             onDismissMessage = vm::clearDictationMessage,
             modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+
+    if (editingSwim) {
+        SwimDialog(
+            date = state.date,
+            existing = swim,
+            today = today,
+            prefs = vm.swimPrefs,
+            canChangeDate = false,
+            swimOn = { null },
+            onSave = { date, s -> vm.saveSwim(date, s); editingSwim = false },
+            onDismiss = { editingSwim = false },
         )
     }
 
@@ -186,34 +211,16 @@ private fun SaveIndicator(status: SaveStatus, modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PickDateDialog(initial: LocalDate, today: LocalDate, onPicked: (LocalDate) -> Unit, onDismiss: () -> Unit) {
-    val todayMillis = today.toUtcMillis()
-    val selectable = remember(todayMillis) {
-        object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= todayMillis
-            override fun isSelectableYear(year: Int) = year <= today.year
+private fun SwimRow(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Filled.Pool, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+            Text(text, style = MaterialTheme.typography.titleMedium)
         }
     }
-    val pickerState = rememberDatePickerState(
-        initialSelectedDateMillis = initial.toUtcMillis(),
-        yearRange = 2000..today.year,
-        selectableDates = selectable,
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                pickerState.selectedDateMillis?.let { onPicked(it.toUtcDate()) } ?: onDismiss()
-            }) { Text("Go") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    ) {
-        DatePicker(state = pickerState)
-    }
 }
-
-// The Material date picker works in UTC midnight milliseconds.
-private fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-private fun Long.toUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()

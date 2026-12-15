@@ -74,6 +74,18 @@ interface SwimDao {
 
     @Query("SELECT * FROM swim ORDER BY date, id")
     suspend fun all(): List<Swim>
+
+    @Query("SELECT * FROM swim ORDER BY date DESC, id")
+    fun observeAll(): Flow<List<Swim>>
+
+    @Query("SELECT * FROM swim WHERE date = :date ORDER BY id")
+    fun observeOn(date: String): Flow<List<Swim>>
+
+    @Insert
+    suspend fun insert(swim: Swim): Long
+
+    @Query("DELETE FROM swim WHERE date = :date")
+    suspend fun deleteByDate(date: String)
 }
 
 @Dao

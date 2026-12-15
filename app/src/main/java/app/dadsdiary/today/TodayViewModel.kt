@@ -6,16 +6,41 @@ import androidx.lifecycle.viewModelScope
 import app.dadsdiary.AppScope
 import app.dadsdiary.data.AppDatabase
 import app.dadsdiary.data.RoomDiaryStore
+import app.dadsdiary.data.SwimStore
+import app.dadsdiary.swim.DaySwim
+import app.dadsdiary.swim.SwimPrefs
+import app.dadsdiary.swim.toDaySwims
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import app.dadsdiary.voice.AndroidSpeechEngine
 import app.dadsdiary.voice.DictationSession
 import app.dadsdiary.voice.DictationState
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TodayViewModel(app: Application) : AndroidViewModel(app) {
     // AppScope, not viewModelScope: a save started as the screen closes must still finish.
-    private val editor = EntryEditor(AppScope, RoomDiaryStore(AppDatabase.get(app)), LocalDate.now())
+    private val db = AppDatabase.get(app)
+    private val editor = EntryEditor(AppScope, RoomDiaryStore(db), LocalDate.now())
     val state: StateFlow<EditorState> = editor.state
+
+    private val swimStore = SwimStore(db)
+    val swimPrefs = SwimPrefs(app)
+
+    /** The swim for the day being shown, if any. */
+    val swim: StateFlow<DaySwim?> = state.map { it.date }.distinctUntilChanged()
+        .flatMapLatest { date -> db.swimDao().observeOn(date.toString()).map { it.toDaySwims().firstOrNull() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun saveSwim(date: LocalDate, swim: DaySwim?) {
+        AppScope.launch { swimStore.setDaySwim(date, swim) }
+    }
 
     // Speech arrives on the main thread; each update replaces the entry text, which autosaves.
     private val dictation = DictationSession(AndroidSpeechEngine(app), viewModelScope, editor::onTextChange)
