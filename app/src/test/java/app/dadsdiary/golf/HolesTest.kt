@@ -44,6 +44,14 @@ class HolesTest {
     }
 
     @Test
+    fun parsFromTwoToSix() {
+        assertEquals(listOf(2, 3, 4, 5, 6), Holes.PARS)
+        assertEquals(2, Holes.plus(null, 2))
+        assertEquals("Birdie", Holes.name(5, 6))
+        assertEquals("Bogey", Holes.name(3, 2))
+    }
+
+    @Test
     fun namesForEachScore() {
         assertEquals("Hole in one!", Holes.name(1, 3))
         assertEquals("Eagle", Holes.name(3, 5))

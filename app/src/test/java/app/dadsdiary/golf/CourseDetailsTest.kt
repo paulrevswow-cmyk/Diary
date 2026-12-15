@@ -26,6 +26,8 @@ class CourseDetailsTest {
     fun explainsMistakes() {
         assertEquals("The course needs a name.", parse(name = " ").exceptionOrNull()?.message)
         assertEquals("Par should be a number like 72.", parse(par = "720").exceptionOrNull()?.message)
+        assertEquals("Par should be a number like 72.", parse(par = "17").exceptionOrNull()?.message)
+        assertEquals(18, parse(par = "18").getOrThrow().par)
         assertEquals("Slope should be between 55 and 155.", parse(slope = "200").exceptionOrNull()?.message)
         assertEquals("Course rating should be like 70.4.", parse(rating = "seventy").exceptionOrNull()?.message)
         assertEquals("Holes should be a number like 9 or 18.", parse(holes = "x").exceptionOrNull()?.message)

@@ -105,7 +105,7 @@ large white-on-red "listening" button at 5.6:1.
 - **Backup and Excel**: golf is in the backup file (format version 2; version 1 files still load) and the Excel export adds "Golf rounds" and "Golf courses" sheets.
 - **Database**: version 2, adding the `golf_course` and `golf_round` tables. The migration is device-tested on a version-1 database containing data.
 - **Hole by hole** (added later; database version 3 adds `hole_pars` and `hole_scores` text columns, with migrations from versions 1 and 2 device-tested):
-  - **Set the par for each hole**: 9 or 18 holes, with big 3 / 4 / 5 buttons; once every hole is set, the course par is their total.
+  - **Set the par for each hole**: 9 or 18 holes, with big 2 / 3 / 4 / 5 / 6 buttons; once every hole is set, the course par is their total.
   - **Score hole by hole**: a scorecard with − / + for each hole (+ on an empty hole starts at its par), each hole named birdie, par, bogey and so on, and a running total, against par, and Out/In, which stays in view.
   - **Saves after every tap**, through one queue so quick taps can't land out of order. An unfinished card is "in progress": tap it to carry on. It doesn't count towards best or average, or get a handicap verdict, until every hole has a score. A card left with nothing on it is thrown away.
   - **Log a total score** still works for rounds where only the total is known.

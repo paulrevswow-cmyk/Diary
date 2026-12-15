@@ -7,6 +7,9 @@ import app.dadsdiary.data.GolfRound
 object Holes {
     const val MAX_STROKES = 15
 
+    /** The pars a hole can have: 2 (short and pitch-and-putt holes) up to 6 (a few very long ones). */
+    val PARS = listOf(2, 3, 4, 5, 6)
+
     fun encode(values: List<Int?>): String = values.joinToString(",") { it?.toString() ?: "" }
 
     fun decode(text: String?): List<Int?> =

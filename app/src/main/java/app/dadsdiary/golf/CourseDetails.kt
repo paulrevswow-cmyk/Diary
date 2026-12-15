@@ -21,7 +21,7 @@ data class CourseDetails(
             if (n.isEmpty()) return fail("The course needs a name.")
             if (bad(holes) || int(holes)?.let { it !in 1..36 } == true) return fail("Holes should be a number like 9 or 18.")
             val h = int(holes)
-            if (bad(par) || int(par)?.let { it !in 20..80 } == true) return fail("Par should be a number like 72.")
+            if (bad(par) || int(par)?.let { it !in 18..90 } == true) return fail("Par should be a number like 72.")
             val cr = rating.trim().replace(',', '.').takeIf { it.isNotEmpty() }?.let { it.toDoubleOrNull() ?: return fail("Course rating should be like 70.4.") }
             if (cr != null && cr !in 20.0..85.0) return fail("Course rating should be like 70.4 (it's on the scorecard).")
             if (bad(slope) || int(slope)?.let { it !in 55..155 } == true) return fail("Slope should be between 55 and 155.")

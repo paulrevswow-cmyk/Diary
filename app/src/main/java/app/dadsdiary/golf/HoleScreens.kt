@@ -56,7 +56,7 @@ private val listSaver = androidx.compose.runtime.saveable.Saver<List<Int?>, Stri
     restore = { s -> s.substringBeforeLast(';').let(Holes::decode).let { Holes.resize(it, s.substringAfterLast(';').toInt()) } },
 )
 
-/** Set the par of every hole with big 3 / 4 / 5 buttons. */
+/** Set the par of every hole with big buttons, [Holes.PARS]. */
 @Composable
 fun HoleParsScreen(course: GolfCourse, onSave: (List<Int?>) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var pars by rememberSaveable(stateSaver = listSaver) { mutableStateOf(Holes.resize(course.parList, course.holeCount())) }
@@ -86,14 +86,15 @@ fun HoleParsScreen(course: GolfCourse, onSave: (List<Int?>) -> Unit, onBack: () 
                 HorizontalDivider()
             }
             items(pars.indices.toList(), key = { it }) { i ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Hole ${i + 1}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    SingleChoiceSegmentedButtonRow(Modifier.width(210.dp)) {
-                        listOf(3, 4, 5).forEachIndexed { j, p ->
+                // The hole's name above a full-width row of par buttons, so five fit even with large text.
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Hole ${i + 1}", style = MaterialTheme.typography.titleMedium)
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        Holes.PARS.forEachIndexed { j, p ->
                             SegmentedButton(
                                 selected = pars[i] == p,
                                 onClick = { pars = pars.toMutableList().also { it[i] = if (it[i] == p) null else p } },
-                                shape = SegmentedButtonDefaults.itemShape(j, 3),
+                                shape = SegmentedButtonDefaults.itemShape(j, Holes.PARS.size),
                                 modifier = Modifier.heightIn(min = 52.dp).semantics { contentDescription = "Hole ${i + 1}, par $p" },
                                 icon = {},
                             ) { Text("$p", style = MaterialTheme.typography.titleMedium) }
