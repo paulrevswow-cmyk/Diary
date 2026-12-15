@@ -105,26 +105,25 @@ saying(id PK, text TEXT, position INTEGER, created_at)
 
 ## 6. Importing the starting data
 
-**Recommended: convert once, ship it inside the app.**
+**Chosen approach: convert on a computer, load the file in the app.**
 
-1. A Python script (`tools/import_xlsx.py`, using openpyxl) reads `Diary.xlsx`:
+The repository is public, so Dad's diary text can't be built into the app or
+committed. Instead:
+
+1. `tools/import_xlsx.py` (openpyxl) reads `Diary.xlsx`:
    - Diary: skips blank entries, keeps dates as ISO strings, and merges duplicate-date rows into one entry (joined with ` / `).
-   - Exercise: evaluates `=N*25` formulas to metres, stores the lengths too, and ignores the SUM/total rows.
+   - Exercise: works out `=N*25` formulas to metres, stores the lengths too, and skips zero distances and the SUM/total rows.
    - Sayings: imports each non-empty row of "Ste P Sayings" in order.
    - Prints totals per year so they can be checked against §2.
-2. Writes `app/src/main/assets/seed.db` (or `seed.json`).
-3. On first launch Room loads it with `createFromAsset()`.
+2. It writes `private/diary-import.json` (git-ignored). This is the same JSON format the app's backup export will use (§7).
+3. The file is sent to the phone. On first launch the app offers **Load diary file**, which replaces the database contents in one transaction.
 
-*Alternative:* an in-app "Import spreadsheet" button using Apache POI. That adds about 10 MB to the app and is slower to build. Only worth it if more spreadsheets will need importing later.
-
-The xlsx holds personal data, so it should **not** be committed to a public repo. Keep the repo private, or keep the generated seed file out of git and add it only at build time.
-
----
+Result on the real spreadsheet: 2,605 diary entries (2017-08-19 to 2025-06-12), 408 swims totalling 610,120 m, and 35 sayings.
 
 ## 7. Backup and export
 
 - **Android Auto Backup** (to Dad's Google account) turned on for the database. This is free and needs no setup on his side.
-- **Export to Excel/CSV** from Settings, in the same Date / Day / Entry and Date / Day / Distance layout, so the data is never locked in the app.
+- **Export a backup file** (the §6 JSON format, which the app can load back in) and **export to Excel/CSV** from Settings, in the same Date / Day / Entry and Date / Day / Distance layout, so the data is never locked in the app.
 - Exporting now and then is how you'll see his diary and swims. There's no cloud sync, by choice.
 
 ---
@@ -133,7 +132,7 @@ The xlsx holds personal data, so it should **not** be committed to a public repo
 
 | Phase | Deliverable | Rough effort |
 |---|---|---|
-| 0 | Project skeleton, CI building an APK, import script and seed DB | 0.5 day |
+| 0 ✅ | Project skeleton, CI building an APK, import script and in-app file import | 0.5 day |
 | 1 | Room DB, Today screen with typing and autosave, date navigation | 1 day |
 | 2 | **Dictation** (continuous, live, append, voice punctuation) | 1 day |
 | 3 | Diary search (FTS, highlights) and browse list, entry view | 1 day |

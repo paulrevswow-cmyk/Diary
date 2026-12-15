@@ -1,0 +1,24 @@
+# Build output
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+
+# Personal data: NEVER commit. This repository is public.
+*.xlsx
+*.xls
+*.csv
+private/
+diary-import*.json
+backup*.json
+
+# Signing keys
+*.jks
+*.keystore
+keystore.properties
+
+# Python
+__pycache__/

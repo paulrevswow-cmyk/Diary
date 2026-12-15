@@ -1,0 +1,72 @@
+name: Build app
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test spreadsheet converter
+        run: |
+          pip install -r tools/requirements.txt
+          python -m unittest tools/test_import_xlsx.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest
+
+      # Signing key comes from repository secrets. Every build is signed with the
+      # same key so a new version installs over the old one without losing data.
+      - name: Set up signing key
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.DIARY_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/diary.jks"
+            echo "path=$RUNNER_TEMP/diary.jks" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No DIARY_KEYSTORE_BASE64 secret: building a test-only debug app."
+          fi
+
+      - name: Build release app
+        env:
+          DIARY_KEYSTORE_PATH: ${{ steps.signing.outputs.path }}
+          DIARY_KEYSTORE_PASSWORD: ${{ secrets.DIARY_KEYSTORE_PASSWORD }}
+          DIARY_KEY_ALIAS: ${{ secrets.DIARY_KEY_ALIAS }}
+          DIARY_KEY_PASSWORD: ${{ secrets.DIARY_KEY_PASSWORD }}
+        run: |
+          mkdir -p out
+          if [ -n "$DIARY_KEYSTORE_PATH" ]; then
+            ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk out/Diary-${{ github.run_number }}.apk
+          else
+            # No signing key yet: upload a debug build for trying the app out.
+            # Don't put it on Dad's phone: the signed app won't install over it.
+            unset DIARY_KEYSTORE_PATH
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk out/Diary-${{ github.run_number }}-TEST-ONLY.apk
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Diary-app-${{ github.run_number }}
+          path: out/*.apk
+          retention-days: 90

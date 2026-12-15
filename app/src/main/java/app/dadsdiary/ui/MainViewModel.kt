@@ -1,0 +1,68 @@
+package app.dadsdiary.ui
+
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import app.dadsdiary.data.AppDatabase
+import app.dadsdiary.data.BackupFile
+import app.dadsdiary.data.replaceAllWith
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class Counts(val diary: Int, val swims: Int, val swimMetres: Long, val sayings: Int) {
+    val isEmpty get() = diary == 0 && swims == 0 && sayings == 0
+}
+
+sealed interface ImportState {
+    data object Idle : ImportState
+    data object Working : ImportState
+    data class Done(val message: String) : ImportState
+    data class Failed(val message: String) : ImportState
+}
+
+class MainViewModel(app: Application) : AndroidViewModel(app) {
+    private val db = AppDatabase.get(app)
+
+    /** Null until the first read from the database completes. */
+    val counts: StateFlow<Counts?> = combine(
+        db.diaryDao().count(), db.swimDao().count(), db.swimDao().totalMetres(), db.sayingDao().count(),
+    ) { d, s, m, y -> Counts(d, s, m, y) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _importState = MutableStateFlow<ImportState>(ImportState.Idle)
+    val importState: StateFlow<ImportState> = _importState.asStateFlow()
+
+    fun import(uri: Uri) {
+        _importState.value = ImportState.Working
+        viewModelScope.launch {
+            _importState.value = try {
+                val summary = withContext(Dispatchers.IO) {
+                    val text = getApplication<Application>().contentResolver.openInputStream(uri)
+                        ?.use { it.readBytes().decodeToString() }
+                        ?: throw IllegalArgumentException("Couldn't open that file.")
+                    db.replaceAllWith(BackupFile.parse(text))
+                }
+                ImportState.Done(
+                    "Loaded ${summary.diaryEntries} diary entries, ${summary.swims} swims " +
+                        "and ${summary.sayings} sayings.",
+                )
+            } catch (e: IllegalArgumentException) {
+                ImportState.Failed(e.message ?: "That file couldn't be loaded.")
+            } catch (e: Exception) {
+                ImportState.Failed("That file couldn't be loaded.")
+            }
+        }
+    }
+
+    fun dismissImportMessage() {
+        _importState.value = ImportState.Idle
+    }
+}
