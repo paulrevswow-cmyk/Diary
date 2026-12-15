@@ -16,9 +16,9 @@ Everything in `Diary.xlsx` comes in on first launch.
 
 | Sheet | Contents | Notes for import |
 |---|---|---|
-| **Diary** | Date, Day, Entry. 2 Aug 2017 to 16 Jun 2025. 2,854 dated rows, **2,606 with text** | Entries average about 350 characters, the longest about 2,300. Dad separates events with ` / `. **Two dates appear twice** (21 Apr 2022, 15 Dec 2022), so a day can have more than one entry. A few days are missing (for example 9–26 Dec 2017). These are fine to leave as gaps. |
+| **Diary** | Date, Day, Entry. 2 Aug 2017 to 16 Jun 2025. 2,854 dated rows, **2,606 with text** | Entries average about 350 characters, the longest about 2,300. Dad separates events with ` / `. **Two dates appear twice** (21 Apr 2022, 15 Dec 2022). These are merged into one entry per day on import. A few days are missing (for example 9–26 Dec 2017). These are fine to leave as gaps. |
 | **Exercise** | Date, Day, Distance (m) | **409 swims, 610,120 m in total.** Many values are formulas such as `=46*25` (lengths × 25 m pool), which have to be worked out on import. The last swim is 7 Oct 2024. The yearly SUM rows have **wrong ranges** (2021 is `C1227:C2857`, which overlaps 2022), so the spreadsheet's totals can't be trusted. The app will work totals out itself. |
-| **Ste P Sayings** | Free-text list of 35 quotes | It isn't a diary or swim log. **Decision needed** (see §9). |
+| **Ste P Sayings** | Free-text list of 35 quotes | Imported into a separate **Sayings** list (see §4.4). |
 
 Swim totals by year, worked out from the raw rows:
 2017: 94,000 · 2018: 209,050 · 2019: 133,600 · 2020: 75,625 · 2021: 37,925 · 2022: 53,800 · 2023: 1,000 · 2024: 5,120
@@ -58,7 +58,12 @@ Swim totals by year, worked out from the raw rows:
 - List of swims (date, metres, lengths), with tap to edit or delete.
 - Add a swim for any date, not just today.
 
-### 4.4 Settings (small)
+### 4.4 Sayings
+- A simple list of the "Ste P sayings" from the spreadsheet.
+- Add a new one by voice (🎤) or keyboard, with tap to edit or delete.
+- Reached from a menu button on the Diary screen, so the main tabs stay at three.
+
+### 4.5 Settings (small)
 - Pool length (default 25 m).
 - Text size boost.
 - Export / Backup now / Restore.
@@ -81,11 +86,13 @@ Swim totals by year, worked out from the raw rows:
 ### Data model
 
 ```
-diary_entry(id PK, date TEXT 'YYYY-MM-DD', text TEXT, created_at, updated_at)
-  -- not unique on date: the source has 2 duplicate dates; the UI shows them as one day
+diary_entry(id PK, date TEXT 'YYYY-MM-DD' UNIQUE, text TEXT, created_at, updated_at)
+  -- one entry per day; the 2 duplicate source dates are merged on import
 diary_fts  (FTS4, content='diary_entry', text)   -- kept in sync by triggers
 
 swim(id PK, date TEXT, metres INTEGER, lengths INTEGER NULL, pool_m INTEGER NULL, note TEXT NULL)
+
+saying(id PK, text TEXT, position INTEGER, created_at)
 ```
 
 ### Dictation details
@@ -101,8 +108,9 @@ swim(id PK, date TEXT, metres INTEGER, lengths INTEGER NULL, pool_m INTEGER NULL
 **Recommended: convert once, ship it inside the app.**
 
 1. A Python script (`tools/import_xlsx.py`, using openpyxl) reads `Diary.xlsx`:
-   - Diary: skips blank entries, keeps dates as ISO strings, merges or keeps the duplicate-date rows.
+   - Diary: skips blank entries, keeps dates as ISO strings, and merges duplicate-date rows into one entry (joined with ` / `).
    - Exercise: evaluates `=N*25` formulas to metres, stores the lengths too, and ignores the SUM/total rows.
+   - Sayings: imports each non-empty row of "Ste P Sayings" in order.
    - Prints totals per year so they can be checked against §2.
 2. Writes `app/src/main/assets/seed.db` (or `seed.json`).
 3. On first launch Room loads it with `createFromAsset()`.
@@ -117,7 +125,7 @@ The xlsx holds personal data, so it should **not** be committed to a public repo
 
 - **Android Auto Backup** (to Dad's Google account) turned on for the database. This is free and needs no setup on his side.
 - **Export to Excel/CSV** from Settings, in the same Date / Day / Entry and Date / Day / Distance layout, so the data is never locked in the app.
-- Optional (phase 2): weekly automatic export to a Google Drive folder you can see too.
+- Exporting now and then is how you'll see his diary and swims. There's no cloud sync, by choice.
 
 ---
 
@@ -130,17 +138,20 @@ The xlsx holds personal data, so it should **not** be committed to a public repo
 | 2 | **Dictation** (continuous, live, append, voice punctuation) | 1 day |
 | 3 | Diary search (FTS, highlights) and browse list, entry view | 1 day |
 | 4 | Swim input (metres/lengths), swim list, totals, chart | 1 day |
-| 5 | Settings, export to CSV/XLSX, backups, large-text and accessibility pass | 0.5–1 day |
+| 5 | Sayings list, settings, export to CSV/XLSX, backups, large-text and accessibility pass | 0.5–1 day |
 | 6 | Test on a real phone with Dad, then adjust button sizes and wording | ongoing |
 
 **Install:** download the APK from GitHub Actions, then sideload it onto Dad's phone (allow "install unknown apps" once). The Play Store isn't needed for one user. Google Play internal testing is an option if you want automatic updates.
 
 ---
 
-## 9. Open questions
+## 9. Decisions
 
-1. **"Ste P Sayings" sheet:** import it as a separate "Sayings" list, fold it into the diary, or leave it out?
-2. **Duplicate dates:** merge the two entries into one per day, or keep both?
-3. **Dad's phone:** model and Android version (this affects offline dictation, which needs Android 13+ or recent Google app/Gboard).
-4. **Your access:** do you want to see or edit his entries too (needs cloud sync, a bigger job), or is a periodic export enough?
-5. **Other exercise:** only swimming, or should the log allow other activities later (the sheet is called "Exercise")?
+| Question | Decision |
+|---|---|
+| "Ste P Sayings" sheet | Imported as a separate **Sayings** list that he can add to |
+| Duplicate dates | **Merged** into one entry per day |
+| Your access | **Occasional export** to Excel. No cloud sync. |
+| Exercise types | **Swimming only** |
+
+Still open: **Dad's phone model and Android version.** Offline dictation needs Android 13+ or a recent Google app/Gboard. The app works on Android 8+ either way and falls back to online recognition.
