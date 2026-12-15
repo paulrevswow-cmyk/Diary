@@ -124,6 +124,12 @@ large white-on-red "listening" button at 5.6:1.
   - To refresh the list when pubs open or close, run `python3 tools/holts_pubs.py`, then rebuild.
 - **Location**: uses the same approximate location as Golf, and falls back to the last known place, with a note saying when that was.
 
+### 4.8 Daily reminder (added after SOS)
+- **Q Branch → Daily reminder**: an on/off switch (off until he turns it on) and a time, 8:00 pm by default.
+- At that time, if there's **no report for today**, a notification says "Today's report is due, Agent. Tap to report in." Tapping it opens today's Report. If he's already reported, nothing appears.
+- An inexact daily alarm (it may be a few minutes late, but needs no special permission and is kind to the battery). It's set again after a restart, an app update, or a change of clock or time zone.
+- Android 13+ asks once to allow notifications. If they're blocked, Q Branch says so and offers a button to the phone's settings.
+
 ---
 
 ## 5. Technical approach
@@ -199,6 +205,7 @@ Result on the real spreadsheet: 2,605 diary entries (2017-08-19 to 2025-06-12), 
 | 6 | Test on a real phone with Dad, then adjust button sizes and wording | ongoing |
 | 7 ✅ | Golf: nearby courses, scorecards, rounds, handicap comparison, rating out of 10 | 1 day |
 | 8 ✅ | SOS: nearest Joseph Holt pub, with Google Maps directions | 0.5 day |
+| 9 ✅ | Daily reminder: an evening nudge if today's report isn't filed | 0.5 day |
 
 **Install:** download the APK from GitHub Actions, then sideload it onto Dad's phone (allow "install unknown apps" once). The Play Store isn't needed for one user. Google Play internal testing is an option if you want automatic updates.
 

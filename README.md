@@ -2,7 +2,8 @@
 
 A simple, spy-themed Android app for Dad: dictate a diary entry, search old entries, log
 the metres swum each day, keep track of golf (nearby courses, rounds against his handicap), and
-find the nearest Joseph Holt pub in an emergency (SOS). See [PLAN.md](PLAN.md) for the full plan.
+find the nearest Joseph Holt pub in an emergency (SOS), with an optional evening reminder to
+file the day's report. See [PLAN.md](PLAN.md) for the full plan.
 
 > **This repository is public.** Diary text, the spreadsheet and the signing key
 > must never be committed. `.gitignore` blocks `*.xlsx`, `private/`, `*.jks` and
