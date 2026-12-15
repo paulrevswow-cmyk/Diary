@@ -84,7 +84,22 @@ class BackupFileTest {
             BackupFile.parse("""{"format":"dads-diary","version":2,"golf":{"courses":[],"rounds":[{"course":"c9","date":"2026-06-01","score":90}]}}""")
         }
         assertThrows(IllegalArgumentException::class.java) {
-            BackupFile.parse("""{"format":"dads-diary","version":3}""")
+            BackupFile.parse("""{"format":"dads-diary","version":4}""")
+        }
+    }
+
+    @Test
+    fun holeByHoleRounds() {
+        val f = BackupFile.parse(
+            """{"format":"dads-diary","version":3,"golf":{
+               "courses":[{"ref":"c1","name":"Nine","hole_pars":[4,3,null]}],
+               "rounds":[{"course":"c1","date":"2026-06-01","score":0,"hole_scores":[null,null,null]}]}}""",
+        )
+        assertEquals(listOf(4, 3, null), f.golf!!.courses.single().holePars)
+        assertEquals(listOf<Int?>(null, null, null), f.golf!!.rounds.single().holeScores)
+        // A plain round still needs a score.
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupFile.parse("""{"format":"dads-diary","version":3,"golf":{"courses":[{"ref":"c1","name":"X"}],"rounds":[{"course":"c1","date":"2026-06-01","score":0}]}}""")
         }
     }
 }

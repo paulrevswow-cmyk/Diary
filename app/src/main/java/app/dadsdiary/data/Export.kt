@@ -1,5 +1,6 @@
 package app.dadsdiary.data
 
+import app.dadsdiary.golf.Holes
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -26,10 +27,11 @@ private suspend fun AppDatabase.golfSection(handicap: Double?): BackupFile.GolfS
                 town = it.town, website = it.website, phone = it.phone, holes = it.holes, par = it.par,
                 courseRating = it.courseRating, slope = it.slope, yards = it.yards, privateClub = it.privateClub,
                 myRating = it.myRating, playedBefore = it.playedBefore, notes = it.notes, hidden = it.hidden,
+                holePars = it.holePars?.let(Holes::decode),
             )
         },
         rounds = golfDao().allRounds().mapNotNull { r ->
-            ref[r.courseId]?.let { BackupFile.RoundItem(it, r.date, r.score, r.handicap, r.notes) }
+            ref[r.courseId]?.let { BackupFile.RoundItem(it, r.date, r.score, r.handicap, r.notes, r.holeScores?.let(Holes::decode)) }
         },
     )
 }

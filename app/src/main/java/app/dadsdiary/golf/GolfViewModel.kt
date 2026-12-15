@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -134,6 +135,44 @@ class GolfViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveRound(round: GolfRound) {
         AppScope.launch { store.saveRound(round) }
+    }
+
+    /** Saves each hole's par. Once every hole has one, the course's holes and par follow from them. */
+    fun saveHolePars(id: Long, pars: List<Int?>) = edit(id) {
+        it.copy(holePars = Holes.encode(pars), holes = pars.size, par = Holes.total(pars) ?: it.par)
+    }
+
+    /** Starts an empty hole-by-hole card for today, then [onStarted] with its id. */
+    fun startCard(course: GolfCourse, onStarted: (Long) -> Unit) {
+        viewModelScope.launch {
+            val blank = List<Int?>(course.holeCount()) { null }
+            val id = store.insertRound(
+                GolfRound(courseId = course.id, date = today().toString(), score = 0, handicap = handicap.value, holeScores = Holes.encode(blank)),
+            )
+            onStarted(id)
+        }
+    }
+
+    // Each tap on a card saves the whole card. Writes go through one queue, latest first, so
+    // quick taps can't land out of order and an older card can't overwrite a newer one.
+    private val cardWrites = MutableStateFlow<GolfRound?>(null)
+    private val cardWriter = AppScope.launch { cardWrites.filterNotNull().collect { store.saveRound(it) } }
+
+    fun saveCard(round: GolfRound, scores: List<Int?>) {
+        cardWrites.value = round.copy(holeScores = Holes.encode(scores), score = scores.sumOf { it ?: 0 })
+    }
+
+    /** Leaving a card with nothing on it throws it away. */
+    fun leaveCard(round: GolfRound, scores: List<Int?>) {
+        if (scores.all { it == null }) {
+            cardWrites.value = null
+            deleteRound(round.id)
+        }
+    }
+
+    override fun onCleared() {
+        cardWriter.cancel()
+        cardWrites.value?.let { last -> AppScope.launch { store.saveRound(last) } }
     }
 
     fun deleteRound(id: Long) {

@@ -64,6 +64,8 @@ data class BackupFile(
         @SerialName("played_before") val playedBefore: Boolean = false,
         val notes: String? = null,
         val hidden: Boolean = false,
+        /** Version 3: each hole's par, null where not set. */
+        @SerialName("hole_pars") val holePars: List<Int?>? = null,
     )
 
     @Serializable
@@ -73,11 +75,13 @@ data class BackupFile(
         val score: Int,
         val handicap: Double? = null,
         val notes: String? = null,
+        /** Version 3: strokes on each hole, null where not played yet. */
+        @SerialName("hole_scores") val holeScores: List<Int?>? = null,
     )
 
     companion object {
         const val FORMAT = "dads-diary"
-        const val VERSION = 2
+        const val VERSION = 3
 
         private val json = Json { ignoreUnknownKeys = true }
         private val prettyJson = Json { prettyPrint = true }
@@ -105,7 +109,7 @@ data class BackupFile(
                 g.rounds.forEach {
                     require(isoDate.matches(it.date)) { "Bad golf round date: ${it.date}" }
                     require(it.course in refs) { "A golf round on ${it.date} is for a course that isn't in the file." }
-                    require(it.score > 0) { "Bad golf score on ${it.date}" }
+                    require(it.score > 0 || it.holeScores != null) { "Bad golf score on ${it.date}" }
                 }
             }
             require(file.diary.map { it.date }.toSet().size == file.diary.size) {

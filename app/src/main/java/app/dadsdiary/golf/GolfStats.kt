@@ -11,15 +11,17 @@ data class CourseSummary(
     val rounds: List<GolfRound>,
 ) {
     val played: Boolean get() = course.playedBefore || rounds.isNotEmpty()
-    val bestScore: Int? get() = rounds.minOfOrNull { it.score }
-    val averageScore: Double? get() = if (rounds.isEmpty()) null else rounds.map { it.score }.average()
+    /** Rounds with a full score; in-progress hole-by-hole cards don't count towards best or average. */
+    val completeRounds: List<GolfRound> get() = rounds.filter { it.isComplete }
+    val bestScore: Int? get() = completeRounds.minOfOrNull { it.score }
+    val averageScore: Double? get() = completeRounds.takeIf { it.isNotEmpty() }?.map { it.score }?.average()
     val lastPlayed: String? get() = rounds.firstOrNull()?.date
 }
 
 object GolfStats {
     /** How [round] went, using Dad's handicap on the day (or [current] if it wasn't recorded). */
     fun verdict(round: GolfRound, course: GolfCourse, current: Double?): RoundVerdict? =
-        Handicap.verdict(round.score, round.handicap ?: current, course.holes, course.par, course.courseRating, course.slope)
+        if (!round.isComplete) null else Handicap.verdict(round.score, round.handicap ?: current, course.holes, course.par, course.courseRating, course.slope)
 
     /** His best round against his handicap on this course. */
     fun bestVerdict(s: CourseSummary, current: Double?): RoundVerdict? =

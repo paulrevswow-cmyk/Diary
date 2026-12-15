@@ -71,9 +71,15 @@ data class GolfCourse(
     @ColumnInfo(name = "played_before") val playedBefore: Boolean = false,
     val notes: String? = null,
     val hidden: Boolean = false,
+    /** Par of each hole, comma-separated ("4,3,5,,4…", blank = not set); see golf.Holes. Added in version 3. */
+    @ColumnInfo(name = "hole_pars") val holePars: String? = null,
 )
 
-/** One round of golf. [handicap] is Dad's handicap index on the day, so old rounds keep their verdict. */
+/**
+ * One round of golf. [handicap] is Dad's handicap index on the day, so old rounds keep their verdict.
+ * A round scored hole by hole has [holeScores] (comma-separated, blank = not played yet) and its
+ * [score] is their sum; until every hole has a score it's "in progress".
+ */
 @Entity(tableName = "golf_round", indices = [Index(value = ["course_id"])])
 data class GolfRound(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -82,4 +88,5 @@ data class GolfRound(
     val score: Int,
     val handicap: Double? = null,
     val notes: String? = null,
+    @ColumnInfo(name = "hole_scores") val holeScores: String? = null,
 )

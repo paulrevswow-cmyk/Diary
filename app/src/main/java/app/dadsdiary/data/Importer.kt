@@ -1,6 +1,7 @@
 package app.dadsdiary.data
 
 import androidx.room.withTransaction
+import app.dadsdiary.golf.Holes
 
 data class ImportSummary(val diaryEntries: Int, val swims: Int, val sayings: Int, val golfRounds: Int = 0)
 
@@ -23,11 +24,19 @@ suspend fun AppDatabase.replaceAllWith(file: BackupFile, now: Long = System.curr
                         website = it.website, phone = it.phone, holes = it.holes, par = it.par,
                         courseRating = it.courseRating, slope = it.slope, yards = it.yards, privateClub = it.privateClub,
                         myRating = it.myRating, playedBefore = it.playedBefore, notes = it.notes, hidden = it.hidden,
+                        holePars = it.holePars?.let(Holes::encode),
                     )
                 },
             )
             val idFor = g.courses.map { it.ref }.zip(ids).toMap()
-            golfDao().insertRounds(g.rounds.map { GolfRound(courseId = idFor.getValue(it.course), date = it.date, score = it.score, handicap = it.handicap, notes = it.notes) })
+            golfDao().insertRounds(
+                g.rounds.map {
+                    GolfRound(
+                        courseId = idFor.getValue(it.course), date = it.date, score = it.score, handicap = it.handicap,
+                        notes = it.notes, holeScores = it.holeScores?.let(Holes::encode),
+                    )
+                },
+            )
         }
     }
     return ImportSummary(file.diary.size, file.swims.size, file.sayings.size, file.golf?.rounds?.size ?: 0)

@@ -59,4 +59,15 @@ class GolfStatsTest {
         assertEquals(listOf("Mid", "Near", "Far"), all.shown(CourseFilter.Played).map { it.course.name })
         assertFalse(all.shown(CourseFilter.Played).any { it.course.hidden })
     }
+
+    @Test
+    fun inProgressCardsDontCount() {
+        val card = GolfRound(id = 9, courseId = 1, date = "2026-07-01", score = 30, handicap = 18.0, holeScores = "5,5,5,5,5,5,,,")
+        val s = GolfStats.summarise(listOf(near), rounds + card, here).first { it.course.id == 1L }
+        assertEquals(3, s.rounds.size)
+        assertEquals(89, s.bestScore)
+        assertEquals(92.0, s.averageScore!!, 0.0)
+        assertNull(GolfStats.verdict(card, near, 18.0))
+        assertEquals("2026-07-01", s.lastPlayed)
+    }
 }

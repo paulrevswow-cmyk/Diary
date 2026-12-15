@@ -34,5 +34,7 @@ class GolfStore(private val db: AppDatabase) {
         if (round.id == 0L) dao.insertRound(round) else dao.updateRound(round)
     }
 
+    suspend fun insertRound(round: GolfRound): Long = dao.insertRound(round)
+
     suspend fun deleteRound(id: Long) = dao.deleteRound(id)
 }

@@ -69,6 +69,28 @@ fun CourseScreen(s: CourseSummary, handicap: Double?, vm: GolfViewModel, onBack:
         else -> null
     }
 
+    // Full-screen pages within a course: "pars", or "card:<round id>".
+    var page by rememberSaveable { mutableStateOf("") }
+    if (page == "pars") {
+        androidx.activity.compose.BackHandler { page = "" }
+        HoleParsScreen(c, onSave = { vm.saveHolePars(c.id, it); page = "" }, onBack = { page = "" }, modifier = modifier)
+        return
+    }
+    if (page.startsWith("card:")) {
+        val id = page.removePrefix("card:").toLong()
+        val round = s.rounds.firstOrNull { it.id == id }
+        if (round == null) {
+            // Just created (still on its way from the database), or scrubbed.
+            Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                ScreenHeader(c.name) { page = "" }
+                androidx.compose.material3.CircularProgressIndicator(Modifier.padding(24.dp))
+            }
+        } else {
+            CardScreen(c, round, handicap, vm.today(), vm, onSetPars = { page = "pars" }, onBack = { page = "" }, modifier = modifier)
+        }
+        return
+    }
+
     Column(modifier.fillMaxSize()) {
         ScreenHeader(c.name, onBack)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -110,8 +132,18 @@ fun CourseScreen(s: CourseSummary, handicap: Double?, vm: GolfViewModel, onBack:
                         }
                     }
                     c.notes?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                    val pars = c.parList
+                    if (pars.any { it != null }) {
+                        Text(
+                            "Hole pars: " + pars.joinToString(" ") { it?.toString() ?: "–" },
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
                     OutlinedButton(onClick = { dialogKey = "details" }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(if (scorecardLine(s) == null) "Fill in from the scorecard" else "Change the details")
+                    }
+                    OutlinedButton(onClick = { page = "pars" }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(if (pars.any { it != null }) "Change the par for each hole" else "Set the par for each hole")
                     }
                 }
             }
@@ -151,14 +183,19 @@ fun CourseScreen(s: CourseSummary, handicap: Double?, vm: GolfViewModel, onBack:
                         c.par == null && s.rounds.isNotEmpty() ->
                             Hint("Add the course's par (Change the details) to compare your rounds with your handicap.")
                     }
-                    Button(onClick = { dialogKey = "round:new" }, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
+                    Button(onClick = { vm.startCard(c) { id -> page = "card:$id" } }, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
                         Icon(Icons.Filled.Add, contentDescription = null)
-                        Text("  Log a round", style = MaterialTheme.typography.titleMedium)
+                        Text("  Score hole by hole", style = MaterialTheme.typography.titleMedium)
+                    }
+                    OutlinedButton(onClick = { dialogKey = "round:new" }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                        Text("Log a total score")
                     }
                 }
                 HorizontalDivider()
             }
-            items(s.rounds, key = { it.id }) { r -> RoundRow(r, GolfStats.verdict(r, c, handicap)) { dialogKey = "round:${r.id}" } }
+            items(s.rounds, key = { it.id }) { r ->
+                RoundRow(r, GolfStats.verdict(r, c, handicap)) { if (r.byHole) page = "card:${r.id}" else dialogKey = "round:${r.id}" }
+            }
 
             item(key = "footer") {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -263,6 +300,12 @@ private fun RoundRow(r: GolfRound, v: RoundVerdict?, onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(LocalDate.parse(r.date).longText(), style = MaterialTheme.typography.bodyLarge)
+            if (!r.isComplete) {
+                val played = r.scoreList.count { it != null }
+                Text("In progress: $played of ${r.scoreList.size} holes. Tap to carry on.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            } else if (r.byHole) {
+                Text("Scored hole by hole", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (v != null) {
                 Text(v.text, style = MaterialTheme.typography.bodyMedium, color = if (v.vsHandicap <= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
@@ -273,7 +316,7 @@ private fun RoundRow(r: GolfRound, v: RoundVerdict?, onClick: () -> Unit) {
             }
             r.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
-        Text("${r.score}", style = MaterialTheme.typography.headlineMedium)
+        Text(if (r.isComplete) "${r.score}" else "${r.score}…", style = MaterialTheme.typography.headlineMedium)
     }
     HorizontalDivider()
 }

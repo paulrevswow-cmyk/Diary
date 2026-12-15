@@ -87,13 +87,16 @@ class XlsxWriterTest {
                 rounds = listOf(
                     BackupFile.RoundItem("c1", "2026-06-01", 88, 18.4, "With Ste"),
                     BackupFile.RoundItem("c1", "2026-05-01", 96),
+                    BackupFile.RoundItem("c1", "2026-07-01", 9, holeScores = listOf(5, 4, null)),
                 ),
             ),
         )
         val sheets = DiaryWorkbook.sheets(data)
         assertEquals(listOf("Diary", "Exercise", "Ste P Sayings", "Golf rounds", "Golf courses"), sheets.map { it.name })
         val rounds = sheets[3].rows
-        assertEquals(3, rounds.size)
+        assertEquals(4, rounds.size)
+        assertEquals(Cell.Text("In progress"), rounds[3][8])
+        assertEquals(Cell.Text("5 4 –"), rounds[3][10])
         // Oldest first: 96 off 20 strokes = net 76, 4 over.
         assertEquals(Cell.Number(96), rounds[1][3])
         assertEquals(Cell.Number(76), rounds[1][7])

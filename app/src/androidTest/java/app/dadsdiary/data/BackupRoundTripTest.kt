@@ -54,12 +54,13 @@ class BackupRoundTripTest {
                         phone = "01234 567890", holes = 18, par = 72, courseRating = 71.3, slope = 130, yards = 6400,
                         privateClub = true, myRating = 8, notes = "Hilly", hidden = false,
                     ),
-                    BackupFile.CourseItem("c2", "Oak Nine", holes = 9, playedBefore = true, hidden = true),
+                    BackupFile.CourseItem("c2", "Oak Nine", holes = 9, playedBefore = true, hidden = true, holePars = listOf(4, 3, null, 5, 4, 4, 3, 5, 4)),
                 ),
                 rounds = listOf(
                     BackupFile.RoundItem("c1", "2026-05-01", 95, 19.0, "Wet"),
                     BackupFile.RoundItem("c1", "2026-06-01", 88),
                     BackupFile.RoundItem("c2", "2026-06-02", 44, 18.4),
+                    BackupFile.RoundItem("c2", "2026-06-03", 9, 18.4, holeScores = listOf(5, 4, null, null, null, null, null, null, null)),
                 ),
             ),
         )
