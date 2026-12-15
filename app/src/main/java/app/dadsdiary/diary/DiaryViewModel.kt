@@ -1,0 +1,66 @@
+package app.dadsdiary.diary
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import app.dadsdiary.data.AppDatabase
+import app.dadsdiary.data.SearchHit
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
+
+sealed interface SearchResults {
+    /** Nothing typed: show the browse list. */
+    data object None : SearchResults
+    data object Searching : SearchResults
+    data class Found(val words: List<String>, val hits: List<SearchHit>) : SearchResults
+}
+
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+class DiaryViewModel(app: Application) : AndroidViewModel(app) {
+    private val dao = AppDatabase.get(app).diaryDao()
+
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query.asStateFlow()
+
+    fun setQuery(text: String) {
+        _query.value = text
+    }
+
+    /** The browse list. Recomputed whenever entries change; "On this day" uses today's date. */
+    val browse: StateFlow<BrowseList?> = run {
+        val today = LocalDate.now()
+        combine(dao.previews(), dao.onThisDay(today.toString().substring(5), today.toString())) { all, otd ->
+            buildBrowseList(all, otd)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val results: StateFlow<SearchResults> = _query
+        .map { it.trim() }
+        .distinctUntilChanged()
+        .debounce { if (it.isEmpty()) 0L else 250L } // wait for a pause in typing
+        .flatMapLatest { typed ->
+            val match = SearchQuery.toFtsMatch(typed)
+            if (match == null) {
+                flowOf(SearchResults.None)
+            } else {
+                val words = SearchQuery.words(typed)
+                dao.search(match, SearchQuery.START, SearchQuery.END)
+                    .map<List<SearchHit>, SearchResults> { SearchResults.Found(words, it) }
+                    .onStart { emit(SearchResults.Searching) }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults.None)
+}

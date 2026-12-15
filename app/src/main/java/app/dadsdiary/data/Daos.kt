@@ -30,7 +30,33 @@ interface DiaryDao {
 
     @Query("SELECT * FROM diary_entry ORDER BY date")
     suspend fun all(): List<DiaryEntry>
+
+    /** Every entry, newest first, with just the start of its text for the list. */
+    @Query("SELECT date, substr(text, 1, 200) AS preview FROM diary_entry ORDER BY date DESC")
+    fun previews(): Flow<List<EntryPreview>>
+
+    /** Entries written on [monthDay] ("MM-DD") in years before [before]. */
+    @Query(
+        "SELECT date, substr(text, 1, 200) AS preview FROM diary_entry " +
+            "WHERE substr(date, 6) = :monthDay AND date < :before ORDER BY date DESC",
+    )
+    fun onThisDay(monthDay: String, before: String): Flow<List<EntryPreview>>
+
+    /**
+     * Full-text search, newest first. [match] is an FTS expression (see SearchQuery);
+     * matching words in the snippet are wrapped in [start]/[end] markers.
+     */
+    @Query(
+        "SELECT e.date AS date, snippet(diary_fts, :start, :end, '…', -1, 30) AS snippet " +
+            "FROM diary_fts JOIN diary_entry e ON e.id = diary_fts.rowid " +
+            "WHERE diary_fts MATCH :match ORDER BY e.date DESC",
+    )
+    fun search(match: String, start: String, end: String): Flow<List<SearchHit>>
 }
+
+data class EntryPreview(val date: String, val preview: String)
+
+data class SearchHit(val date: String, val snippet: String)
 
 @Dao
 interface SwimDao {

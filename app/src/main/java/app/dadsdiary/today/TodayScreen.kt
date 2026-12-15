@@ -55,7 +55,12 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 @Composable
-fun TodayScreen(modifier: Modifier = Modifier, vm: TodayViewModel = viewModel()) {
+fun TodayScreen(
+    modifier: Modifier = Modifier,
+    vm: TodayViewModel = viewModel(),
+    /** Shown as a "Back to search" button after opening an entry from the Diary tab. */
+    onBackToDiary: (() -> Unit)? = null,
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val dictation by vm.dictationState.collectAsStateWithLifecycle()
     var pickingDate by rememberSaveable { mutableStateOf(false) }
@@ -74,11 +79,22 @@ fun TodayScreen(modifier: Modifier = Modifier, vm: TodayViewModel = viewModel())
             onNext = vm::nextDay,
             onPickDate = { pickingDate = true },
         )
-        if (state.date != today) {
-            OutlinedButton(
-                onClick = vm::goToToday,
-                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
-            ) { Text("Back to today") }
+        if (state.date != today || onBackToDiary != null) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            ) {
+                if (onBackToDiary != null) {
+                    OutlinedButton(onClick = onBackToDiary, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("Back to diary")
+                    }
+                }
+                if (state.date != today) {
+                    OutlinedButton(onClick = vm::goToToday, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("Go to today")
+                    }
+                }
+            }
         }
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(

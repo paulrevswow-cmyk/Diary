@@ -37,7 +37,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import app.dadsdiary.diary.DiaryScreen
 import app.dadsdiary.today.TodayScreen
+import app.dadsdiary.today.TodayViewModel
 import java.text.NumberFormat
 
 private enum class Tab(val label: String, val icon: ImageVector) {
@@ -53,6 +56,11 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
     val setUpDone by vm.setUpDone.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.Today) }
     var confirmReplace by rememberSaveable { mutableStateOf(false) }
+    // True after opening an entry from the Diary tab, so Today can offer "Back to search".
+    var openedFromDiary by rememberSaveable { mutableStateOf(false) }
+    val todayVm: TodayViewModel = viewModel()
+    // Keeps each tab's scroll position and other UI state while on another tab.
+    val tabState = rememberSaveableStateHolder()
 
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.import(uri)
@@ -65,7 +73,7 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
-                        onClick = { tab = t },
+                        onClick = { tab = t; openedFromDiary = false },
                         icon = { Icon(t.icon, contentDescription = null) },
                         label = { Text(t.label, style = MaterialTheme.typography.labelMedium) },
                     )
@@ -75,8 +83,26 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
     ) { padding ->
         val c = counts
         val firstRun = c != null && c.isEmpty && !setUpDone
-        if (c != null && !firstRun && tab == Tab.Today) {
-            TodayScreen(Modifier.padding(padding))
+        val loadFile = { if (c == null || c.isEmpty) startImport() else confirmReplace = true }
+        if (c != null && !firstRun && tab != Tab.Swimming) {
+            tabState.SaveableStateProvider(tab.name) {
+                when (tab) {
+                    Tab.Today -> TodayScreen(
+                        modifier = Modifier.padding(padding),
+                        vm = todayVm,
+                        onBackToDiary = if (openedFromDiary) ({ tab = Tab.Diary; openedFromDiary = false }) else null,
+                    )
+                    else -> DiaryScreen(
+                        onOpenEntry = { date ->
+                            todayVm.open(date)
+                            openedFromDiary = true
+                            tab = Tab.Today
+                        },
+                        onLoadFile = loadFile,
+                        modifier = Modifier.padding(padding),
+                    )
+                }
+            }
         } else {
             Column(
                 Modifier.fillMaxSize().padding(padding).padding(24.dp).verticalScroll(rememberScrollState()),
@@ -90,7 +116,7 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
                         onStartEmpty = vm::startEmpty,
                         working = importState == ImportState.Working,
                     )
-                    else -> Placeholder(tab, c, onImport = { if (c.isEmpty) startImport() else confirmReplace = true })
+                    else -> SwimmingPlaceholder(c)
                 }
             }
         }
@@ -141,27 +167,16 @@ private fun FirstRun(onImport: () -> Unit, onStartEmpty: () -> Unit, working: Bo
     }
 }
 
-/** Temporary screens until phases 1–4 build the real ones. */
+/** Temporary screen until phase 4 builds the real one. */
 @Composable
-private fun Placeholder(tab: Tab, c: Counts, onImport: () -> Unit) {
+private fun SwimmingPlaceholder(c: Counts) {
     val n = NumberFormat.getIntegerInstance()
-    Text(tab.label, style = MaterialTheme.typography.headlineMedium)
-    val body = when (tab) {
-        Tab.Today -> ""
-        Tab.Diary -> "${n.format(c.diary)} diary entries and ${n.format(c.sayings)} sayings loaded. Search is coming soon."
-        Tab.Swimming -> "${n.format(c.swims)} swims, ${n.format(c.swimMetres)} metres in total. Charts are coming soon."
-    }
-    Text(body, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-    if (tab == Tab.Diary) {
-        OutlinedButton(onClick = onImport, modifier = Modifier.heightIn(min = 56.dp)) {
-            Text("Load a different diary file")
-        }
-        Text(
-            "Loading a file replaces everything in the app.",
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
-    }
+    Text("Swimming", style = MaterialTheme.typography.headlineMedium)
+    Text(
+        "${n.format(c.swims)} swims, ${n.format(c.swimMetres)} metres in total. Charts are coming soon.",
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable

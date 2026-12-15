@@ -49,7 +49,9 @@ Swim totals by year, worked out from the raw rows:
 - Results list: date, then a snippet with the **matching words highlighted**, newest first.
 - With no search: a scrolling list of all entries grouped by month/year, with a quick-jump year picker.
 - Tap a result to open the full entry (same view as Today, for that date).
-- Optional filters: year, date range.
+- Year buttons above the list jump straight to a year. (A date-range filter was left out; search plus year jumps cover it.)
+- Search matches every typed word, each as the start of a word ("swim" finds "swimming", "bail" finds "Baildon").
+- "Load a diary file…" lives in the Diary screen's ⋮ menu until Settings exists.
 - An **"On this day"** card showing entries from the same date in past years. This is cheap to build and nice to have.
 
 ### 4.3 Swimming
@@ -136,7 +138,7 @@ Result on the real spreadsheet: 2,605 diary entries (2017-08-19 to 2025-06-12), 
 | 0 ✅ | Project skeleton, CI building an APK, import script and in-app file import | 0.5 day |
 | 1 ✅ | Room DB, Today screen with typing and autosave, date navigation | 1 day |
 | 2 ✅ | **Dictation** (continuous, live, append, voice punctuation) | 1 day |
-| 3 | Diary search (FTS, highlights) and browse list, entry view | 1 day |
+| 3 ✅ | Diary search (FTS, highlights) and browse list, entry view | 1 day |
 | 4 | Swim input (metres/lengths), swim list, totals, chart | 1 day |
 | 5 | Sayings list, settings, export to CSV/XLSX, backups, large-text and accessibility pass | 0.5–1 day |
 | 6 | Test on a real phone with Dad, then adjust button sizes and wording | ongoing |
