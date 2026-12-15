@@ -148,7 +148,7 @@ private fun guideFile(context: Context): File {
 }
 
 /** Draws each page sharp enough to zoom in on (about 1500 pixels across). */
-private fun renderGuide(context: Context): List<ImageBitmap> =
+internal fun renderGuide(context: Context): List<ImageBitmap> =
     ParcelFileDescriptor.open(guideFile(context), ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
         PdfRenderer(fd).use { pdf ->
             (0 until pdf.pageCount).map { i ->
