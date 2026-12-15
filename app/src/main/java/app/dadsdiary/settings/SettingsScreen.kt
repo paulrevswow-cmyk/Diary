@@ -62,6 +62,12 @@ fun SettingsScreen(
     val event by vm.event.collectAsStateWithLifecycle()
     val lastBackup by vm.lastBackup.collectAsStateWithLifecycle()
 
+    var showGuide by rememberSaveable { mutableStateOf(false) }
+    if (showGuide) {
+        app.dadsdiary.guide.GuideScreen(onBack = { showGuide = false }, modifier = modifier)
+        return
+    }
+
     val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) vm.saveBackup(uri)
     }
@@ -72,6 +78,13 @@ fun SettingsScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            Section("Field guide")
+            Text("How to use every part of Mission Log, on two pages.", style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = { showGuide = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text("Read the field guide")
+            }
+
+            HorizontalDivider()
             Section("Text size")
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 TextSize.entries.forEachIndexed { i, size ->

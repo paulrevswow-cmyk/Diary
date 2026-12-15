@@ -74,6 +74,29 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// The printed field guide (docs/guide) goes into the app too, for Q Branch's "Read the field guide".
+// Copied at build time, so the app always carries the latest version.
+abstract class CopyGuide : DefaultTask() {
+    @get:InputFile abstract val pdf: RegularFileProperty
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        out.mkdirs()
+        pdf.get().asFile.copyTo(File(out, "field-guide.pdf"))
+    }
+}
+
+val copyGuide = tasks.register<CopyGuide>("copyGuide") {
+    pdf.set(rootProject.layout.projectDirectory.file("docs/guide/Mission-Log-field-guide.pdf"))
+}
+
+androidComponents {
+    onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(copyGuide, CopyGuide::outputDir) }
+}
+
 dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
