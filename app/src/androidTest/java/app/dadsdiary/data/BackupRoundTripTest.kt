@@ -41,18 +41,35 @@ class BackupRoundTripTest {
     @Test
     fun saveThenRestoreGivesTheSameData() = runTest {
         val original = BackupFile(
-            format = BackupFile.FORMAT, version = 1,
+            format = BackupFile.FORMAT, version = BackupFile.VERSION,
             diary = listOf(BackupFile.DiaryItem("2017-08-19", "Golf / Pint"), BackupFile.DiaryItem("2025-06-12", "Swim\nTea")),
             swims = listOf(BackupFile.SwimItem("2017-08-02", 500), BackupFile.SwimItem("2017-09-04", 1150, 46, 25)),
             sayings = listOf(BackupFile.SayingItem("A"), BackupFile.SayingItem("B")),
+            // Refs follow the export's order (by name), so these come back unchanged.
+            golf = BackupFile.GolfSection(
+                handicap = 18.4,
+                courses = listOf(
+                    BackupFile.CourseItem(
+                        "c1", "Elm Links", osmId = "way/7", lat = 52.1, lon = -1.2, town = "Elm", website = "https://elm.example",
+                        phone = "01234 567890", holes = 18, par = 72, courseRating = 71.3, slope = 130, yards = 6400,
+                        privateClub = true, myRating = 8, notes = "Hilly", hidden = false,
+                    ),
+                    BackupFile.CourseItem("c2", "Oak Nine", holes = 9, playedBefore = true, hidden = true),
+                ),
+                rounds = listOf(
+                    BackupFile.RoundItem("c1", "2026-05-01", 95, 19.0, "Wet"),
+                    BackupFile.RoundItem("c1", "2026-06-01", 88),
+                    BackupFile.RoundItem("c2", "2026-06-02", 44, 18.4),
+                ),
+            ),
         )
         db.replaceAllWith(original)
-        val exported = db.exportBackup(Instant.parse("2026-12-15T10:00:00Z"))
+        val exported = db.exportBackup(Instant.parse("2026-12-15T10:00:00Z"), handicap = 18.4)
         assertEquals(original.copy(exportedAt = "2026-12-15T10:00:00Z"), exported)
 
         // Through the file format and back into an emptied database.
         db.replaceAllWith(BackupFile(BackupFile.FORMAT, 1))
         db.replaceAllWith(BackupFile.parse(BackupFile.encode(exported)))
-        assertEquals(exported, db.exportBackup(Instant.parse("2026-12-15T10:00:00Z")))
+        assertEquals(exported, db.exportBackup(Instant.parse("2026-12-15T10:00:00Z"), handicap = 18.4))
     }
 }
