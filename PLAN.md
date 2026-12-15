@@ -79,6 +79,32 @@ large white-on-red "listening" button at 5.6:1.
 - Text size boost.
 - Export / Backup now / Restore.
 
+### 4.6 Golf (added after phase 5)
+- **Golf tab** ("The Links"). It lists golf courses within **50 miles of where the phone is**, nearest first, with:
+  - distance, town and "Members only"
+  - par, holes, course rating and slope
+  - played status, rounds, best score and best round against his handicap
+  - his own rating out of 10
+- **Finding courses**:
+  - The phone's approximate location (Android's own location service; no Google Play library) is sent to OpenStreetMap's free Overpass service. It falls back to a second server if the first doesn't answer.
+  - Driving ranges, pitch & putt, footgolf, indoor studios and closed courses are left out.
+  - Par and holes are read from the map where they're known. On a real 50-mile test (central Birmingham) there were 296 courses; par was known for about 30% and websites for about 45%.
+  - It rescans automatically after 30 days, or after moving 10+ miles. There's also a "Scan again" button.
+  - A rescan **never overwrites** anything Dad has entered.
+- **Handicap**: Dad enters his WHS handicap index once, and can change it.
+  - Each round stores the index on the day, so old rounds keep their verdict.
+  - Course handicap = index × slope ÷ 113 + (course rating − par), rounded with .5 going up; a 9-hole course uses half the index. If rating or slope is missing, the index is used.
+  - Net = gross − course handicap; "*N* better than / over your handicap" compares net with par.
+- **Course page**:
+  - Directions, Website and Ring buttons.
+  - The scorecard (par, holes, course rating, slope, yards, notes), which Dad can fill in or correct.
+  - His rating, from 1 to 10, as ten big buttons.
+  - An "I've played here" switch, for courses played before the app.
+  - His rounds: date, score, handicap that day and notes; tap a round to change or scrub it.
+- **Other options**: add a course by hand; hide a course that isn't real or isn't for him (shown again from "Show hidden courses").
+- **Backup and Excel**: golf is in the backup file (format version 2; version 1 files still load) and the Excel export adds "Golf rounds" and "Golf courses" sheets.
+- **Database**: version 2, adding the `golf_course` and `golf_round` tables. The migration is device-tested on a version-1 database containing data.
+
 ---
 
 ## 5. Technical approach
@@ -152,6 +178,7 @@ Result on the real spreadsheet: 2,605 diary entries (2017-08-19 to 2025-06-12), 
 | 4 ✅ | Swim input (metres/lengths), swim list, totals, chart | 1 day |
 | 5 ✅ | Sayings list, settings, export to CSV/XLSX, backups, large-text and accessibility pass | 0.5–1 day |
 | 6 | Test on a real phone with Dad, then adjust button sizes and wording | ongoing |
+| 7 ✅ | Golf: nearby courses, scorecards, rounds, handicap comparison, rating out of 10 | 1 day |
 
 **Install:** download the APK from GitHub Actions, then sideload it onto Dad's phone (allow "install unknown apps" once). The Play Store isn't needed for one user. Google Play internal testing is an option if you want automatic updates.
 
@@ -165,5 +192,9 @@ Result on the real spreadsheet: 2,605 diary entries (2017-08-19 to 2025-06-12), 
 | Duplicate dates | **Merged** into one entry per day |
 | Your access | **Occasional export** to Excel. No cloud sync. |
 | Exercise types | **Swimming only** |
+| Golf: where the 50 miles is measured from | The **phone's live location** |
+| Golf: course data | **OpenStreetMap**, with Dad filling in the gaps from the scorecard |
+| Golf: "rating" | The **official course rating and slope** (WHS), plus his own rating out of 10 |
+| Golf: rounds | **Several rounds per course**, each with its date, score and handicap |
 
 Still open: **Dad's phone model and Android version.** Offline dictation needs Android 13+ or a recent Google app/Gboard. The app works on Android 8+ either way and falls back to online recognition.

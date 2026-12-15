@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.GolfCourse
 import androidx.compose.material.icons.filled.Pool
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -39,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import app.dadsdiary.diary.DiaryScreen
+import app.dadsdiary.golf.GolfScreen
 import app.dadsdiary.swim.SwimmingScreen
 import app.dadsdiary.sayings.SayingsScreen
 import app.dadsdiary.settings.SettingsScreen
@@ -54,6 +56,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     Today("Report", Icons.Filled.EditNote),
     Diary("Files", Icons.Filled.Search),
     Swimming("Training", Icons.Filled.Pool),
+    Golf("Golf", Icons.Filled.GolfCourse),
 }
 
 @Composable
@@ -108,6 +111,7 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
                         onBackToDiary = if (openedFromDiary) ({ tab = Tab.Diary; openedFromDiary = false }) else null,
                     )
                     Tab.Swimming -> SwimmingScreen(Modifier.padding(padding))
+                    Tab.Golf -> GolfScreen(Modifier.padding(padding))
                     Tab.Diary -> DiaryScreen(
                         onOpenEntry = { date ->
                             todayVm.open(date)

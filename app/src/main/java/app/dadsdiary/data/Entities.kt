@@ -42,3 +42,44 @@ data class Saying(
     val position: Int,
     @ColumnInfo(name = "created_at") val createdAt: Long,
 )
+
+/**
+ * A golf course: found with OpenStreetMap ([osmId] set) or added by hand. Location and contact
+ * details come from the map; par, rating, slope and the rest Dad fills in from the scorecard.
+ */
+@Entity(tableName = "golf_course", indices = [Index(value = ["osm_id"], unique = true)])
+data class GolfCourse(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "osm_id") val osmId: String? = null,
+    val name: String,
+    val lat: Double? = null,
+    val lon: Double? = null,
+    val town: String? = null,
+    val website: String? = null,
+    val phone: String? = null,
+    val holes: Int? = null,
+    val par: Int? = null,
+    /** Official WHS course rating for the tees Dad plays, e.g. 70.4. */
+    @ColumnInfo(name = "course_rating") val courseRating: Double? = null,
+    /** WHS slope rating, 55–155 (113 is average). */
+    val slope: Int? = null,
+    val yards: Int? = null,
+    @ColumnInfo(name = "private_club") val privateClub: Boolean = false,
+    /** Dad's own score for the course, 1–10. */
+    @ColumnInfo(name = "my_rating") val myRating: Int? = null,
+    /** Played here before, even with no round logged. */
+    @ColumnInfo(name = "played_before") val playedBefore: Boolean = false,
+    val notes: String? = null,
+    val hidden: Boolean = false,
+)
+
+/** One round of golf. [handicap] is Dad's handicap index on the day, so old rounds keep their verdict. */
+@Entity(tableName = "golf_round", indices = [Index(value = ["course_id"])])
+data class GolfRound(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "course_id") val courseId: Long,
+    val date: String,
+    val score: Int,
+    val handicap: Double? = null,
+    val notes: String? = null,
+)

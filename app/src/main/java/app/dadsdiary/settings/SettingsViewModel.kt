@@ -10,6 +10,7 @@ import app.dadsdiary.data.BackupFile
 import app.dadsdiary.data.exportBackup
 import app.dadsdiary.export.DiaryWorkbook
 import app.dadsdiary.export.XlsxWriter
+import app.dadsdiary.golf.GolfPrefs
 import app.dadsdiary.swim.SwimPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val db = AppDatabase.get(app)
     val settings = AppSettings.get(app)
     val swimPrefs = SwimPrefs(app)
+    private val golfPrefs = GolfPrefs.get(app)
 
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
@@ -54,7 +56,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             val dir = File(app.cacheDir, "exports").apply { mkdirs() }
             dir.listFiles()?.forEach { it.delete() } // only keep the latest
             val f = File(dir, "Mission-Log-${LocalDate.now()}.xlsx")
-            f.outputStream().use { XlsxWriter.write(DiaryWorkbook.sheets(db.exportBackup()), it) }
+            f.outputStream().use { XlsxWriter.write(DiaryWorkbook.sheets(db.exportBackup(handicap = golfPrefs.handicap.value)), it) }
             f
         }
         markBackedUp()
@@ -66,10 +68,11 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun saveBackup(uri: Uri) = work {
         val app = getApplication<Application>()
         val summary = withContext(Dispatchers.IO) {
-            val data = db.exportBackup()
+            val data = db.exportBackup(handicap = golfPrefs.handicap.value)
             app.contentResolver.openOutputStream(uri, "wt")?.use { it.write(BackupFile.encode(data).toByteArray()) }
                 ?: throw IllegalStateException("Couldn't open the file to write")
-            "${data.diary.size} reports, ${data.swims.size} swims and ${data.sayings.size} sayings"
+            val rounds = data.golf?.rounds?.size ?: 0
+            "${data.diary.size} reports, ${data.swims.size} swims, ${data.sayings.size} sayings and $rounds golf round${if (rounds == 1) "" else "s"}"
         }
         markBackedUp()
         SettingsEvent.Message("Secret backup saved: $summary.")

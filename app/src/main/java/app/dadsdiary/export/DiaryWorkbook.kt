@@ -1,11 +1,15 @@
 package app.dadsdiary.export
 
 import app.dadsdiary.data.BackupFile
+import app.dadsdiary.data.GolfCourse
+import app.dadsdiary.data.GolfRound
+import app.dadsdiary.golf.GolfStats
+import app.dadsdiary.golf.Handicap
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** Lays the app's data out like Dad's original spreadsheet: Diary, Exercise and Ste P Sayings sheets. */
+/** Lays the app's data out like Dad's original spreadsheet (Diary, Exercise, Ste P Sayings), plus golf. */
 object DiaryWorkbook {
     fun sheets(data: BackupFile): List<Sheet> {
         fun day(date: LocalDate) = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.UK)
@@ -46,6 +50,65 @@ object DiaryWorkbook {
             widths = listOf(100.0),
             wrapColumns = setOf(0),
         )
-        return listOf(diary, exercise, sayings)
+        return listOf(diary, exercise, sayings) + golf(data.golf)
+    }
+
+    private fun num(n: Number?): Cell = when (n) {
+        null -> Cell.Blank
+        is Double -> Cell.Decimal(n)
+        else -> Cell.Number(n.toLong())
+    }
+
+    private fun golf(g: BackupFile.GolfSection?): List<Sheet> {
+        if (g == null || (g.courses.isEmpty() && g.rounds.isEmpty())) return emptyList()
+        // Plain ids just to tie rounds to courses within this export.
+        val courses = g.courses.mapIndexed { i, c ->
+            c.ref to GolfCourse(
+                id = i + 1L, name = c.name, town = c.town, holes = c.holes, par = c.par, courseRating = c.courseRating,
+                slope = c.slope, yards = c.yards, myRating = c.myRating, playedBefore = c.playedBefore, notes = c.notes, hidden = c.hidden,
+            )
+        }.toMap()
+        val rounds = g.rounds.mapIndexed { i, r ->
+            GolfRound(id = i + 1L, courseId = courses.getValue(r.course).id, date = r.date, score = r.score, handicap = r.handicap, notes = r.notes)
+        }
+        val byId = courses.values.associateBy { it.id }
+
+        val roundSheet = Sheet(
+            name = "Golf rounds",
+            rows = listOf(
+                listOf("Date", "Day", "Course", "Score", "Par", "Handicap index", "Course handicap", "Net score", "Against handicap", "Notes").map { Cell.Text(it) },
+            ) + rounds.sortedBy { it.date }.map { r ->
+                val c = byId.getValue(r.courseId)
+                val v = GolfStats.verdict(r, c, g.handicap)
+                val d = LocalDate.parse(r.date)
+                listOf(
+                    Cell.Date(d), Cell.Text(d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.UK)), Cell.Text(c.name),
+                    num(r.score), num(c.par), (r.handicap ?: g.handicap)?.let { Cell.Text(Handicap.format(it)) } ?: Cell.Blank,
+                    num(v?.courseHandicap), num(v?.net), v?.let { Cell.Text(it.text) } ?: Cell.Blank, r.notes?.let { Cell.Text(it) } ?: Cell.Blank,
+                )
+            },
+            widths = listOf(12.0, 11.0, 34.0, 8.0, 6.0, 10.0, 10.0, 9.0, 28.0, 40.0),
+            wrapColumns = setOf(9),
+        )
+        val summaries = GolfStats.summarise(courses.values.toList(), rounds, null)
+            .filter { !it.course.hidden }
+            .sortedWith(compareByDescending<app.dadsdiary.golf.CourseSummary> { it.played }.thenBy { it.course.name.lowercase() })
+        val courseSheet = Sheet(
+            name = "Golf courses",
+            rows = listOf(
+                listOf("Course", "Town", "Holes", "Par", "Course rating", "Slope", "Yards", "Played", "Rounds", "Best score", "Average score", "My rating /10", "Notes").map { Cell.Text(it) },
+            ) + summaries.map { s ->
+                val c = s.course
+                listOf(
+                    Cell.Text(c.name), c.town?.let { Cell.Text(it) } ?: Cell.Blank, num(c.holes), num(c.par), num(c.courseRating),
+                    num(c.slope), num(c.yards), Cell.Text(if (s.played) "Yes" else "No"), num(s.rounds.size.takeIf { it > 0 }),
+                    num(s.bestScore), num(s.averageScore?.let { Math.round(it * 10) / 10.0 }), num(c.myRating),
+                    c.notes?.let { Cell.Text(it) } ?: Cell.Blank,
+                )
+            },
+            widths = listOf(34.0, 16.0, 7.0, 6.0, 9.0, 7.0, 8.0, 8.0, 8.0, 9.0, 10.0, 10.0, 40.0),
+            wrapColumns = setOf(12),
+        )
+        return listOf(roundSheet, courseSheet)
     }
 }

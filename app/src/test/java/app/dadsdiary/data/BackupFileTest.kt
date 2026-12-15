@@ -65,4 +65,26 @@ class BackupFileTest {
             BackupFile.parse(file(""""diary":[{"date":"2020-01-02","text":"a"},{"date":"2020-01-02","text":"b"}]"""))
         }
     }
+
+    @Test
+    fun golfSectionIsReadAndChecked() {
+        val f = BackupFile.parse(
+            """{"format":"dads-diary","version":2,"golf":{"handicap":18.4,
+               "courses":[{"ref":"c1","name":"Oak Park","osm_id":"way/1","par":72,"course_rating":71.3,"slope":130,"my_rating":8}],
+               "rounds":[{"course":"c1","date":"2026-06-01","score":90,"handicap":18.0}]}}""",
+        )
+        val g = f.golf!!
+        assertEquals(18.4, g.handicap!!, 0.0)
+        assertEquals(71.3, g.courses.single().courseRating!!, 0.0)
+        assertEquals(8, g.courses.single().myRating)
+        assertEquals(90, g.rounds.single().score)
+        assertNull(BackupFile.parse(file("\"diary\":[]")).golf)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupFile.parse("""{"format":"dads-diary","version":2,"golf":{"courses":[],"rounds":[{"course":"c9","date":"2026-06-01","score":90}]}}""")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupFile.parse("""{"format":"dads-diary","version":3}""")
+        }
+    }
 }

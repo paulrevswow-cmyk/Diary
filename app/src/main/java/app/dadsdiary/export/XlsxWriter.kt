@@ -10,6 +10,8 @@ import java.util.zip.ZipOutputStream
 sealed interface Cell {
     data class Text(val value: String) : Cell
     data class Number(val value: Long) : Cell
+    /** A number with decimals, e.g. a course rating of 71.3; shown as typed. */
+    data class Decimal(val value: Double) : Cell
     data class Date(val value: LocalDate) : Cell
     data object Blank : Cell
 }
@@ -80,6 +82,7 @@ object XlsxWriter {
                     Cell.Blank -> Unit
                     is Cell.Text -> append("""<c r="$ref" s="$style" t="inlineStr"><is><t xml:space="preserve">${escape(cell.value)}</t></is></c>""")
                     is Cell.Number -> append("""<c r="$ref" s="$style"><v>${cell.value}</v></c>""")
+                    is Cell.Decimal -> append("""<c r="$ref" s="$style"><v>${cell.value}</v></c>""")
                     is Cell.Date -> append("""<c r="$ref" s="$style"><v>${ChronoUnit.DAYS.between(excelEpoch, cell.value)}</v></c>""")
                 }
             }

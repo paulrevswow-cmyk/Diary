@@ -55,6 +55,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // Lets the migration test open the saved schema of each database version.
+    sourceSets["androidTest"].assets.srcDir("$projectDir/schemas")
     if (screenshots) sourceSets["test"].java.srcDir("src/screenshotTest/java")
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -100,4 +102,5 @@ dependencies {
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.room.testing)
 }

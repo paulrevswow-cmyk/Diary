@@ -3,6 +3,7 @@ package app.dadsdiary.data
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -116,4 +117,61 @@ interface SayingDao {
 
     @Query("DELETE FROM saying WHERE id = :id")
     suspend fun delete(id: Long)
+}
+
+@Dao
+interface GolfDao {
+    @Query("SELECT * FROM golf_course")
+    fun observeCourses(): Flow<List<GolfCourse>>
+
+    @Query("SELECT * FROM golf_round ORDER BY date DESC, id DESC")
+    fun observeRounds(): Flow<List<GolfRound>>
+
+    @Query("SELECT COUNT(*) FROM golf_round")
+    fun roundCount(): Flow<Int>
+
+    @Query("SELECT * FROM golf_course ORDER BY name COLLATE NOCASE, id")
+    suspend fun allCourses(): List<GolfCourse>
+
+    @Query("SELECT * FROM golf_round ORDER BY date, id")
+    suspend fun allRounds(): List<GolfRound>
+
+    @Query("SELECT * FROM golf_course WHERE id = :id")
+    suspend fun course(id: Long): GolfCourse?
+
+    @Insert
+    suspend fun insertCourse(course: GolfCourse): Long
+
+    @Insert
+    suspend fun insertCourses(courses: List<GolfCourse>): List<Long>
+
+    @Update
+    suspend fun updateCourse(course: GolfCourse)
+
+    @Update
+    suspend fun updateCourses(courses: List<GolfCourse>)
+
+    @Query("DELETE FROM golf_course WHERE id = :id")
+    suspend fun deleteCourse(id: Long)
+
+    @Insert
+    suspend fun insertRound(round: GolfRound): Long
+
+    @Insert
+    suspend fun insertRounds(rounds: List<GolfRound>)
+
+    @Update
+    suspend fun updateRound(round: GolfRound)
+
+    @Query("DELETE FROM golf_round WHERE id = :id")
+    suspend fun deleteRound(id: Long)
+
+    @Query("DELETE FROM golf_round WHERE course_id = :courseId")
+    suspend fun deleteRoundsFor(courseId: Long)
+
+    @Query("DELETE FROM golf_course")
+    suspend fun deleteAllCourses()
+
+    @Query("DELETE FROM golf_round")
+    suspend fun deleteAllRounds()
 }

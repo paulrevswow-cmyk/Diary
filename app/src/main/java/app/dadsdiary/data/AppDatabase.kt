@@ -4,16 +4,19 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [DiaryEntry::class, DiaryFts::class, Swim::class, Saying::class],
-    version = 1,
+    entities = [DiaryEntry::class, DiaryFts::class, Swim::class, Saying::class, GolfCourse::class, GolfRound::class],
+    version = 2,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun diaryDao(): DiaryDao
     abstract fun swimDao(): SwimDao
     abstract fun sayingDao(): SayingDao
+    abstract fun golfDao(): GolfDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
@@ -24,7 +27,19 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "diary.db",
-                ).build().also { instance = it }
+                ).addMigrations(*MIGRATIONS).build().also { instance = it }
             }
     }
 }
+
+/** Version 2 adds golf. Existing diary, swims and sayings are untouched. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `golf_course` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `osm_id` TEXT, `name` TEXT NOT NULL, `lat` REAL, `lon` REAL, `town` TEXT, `website` TEXT, `phone` TEXT, `holes` INTEGER, `par` INTEGER, `course_rating` REAL, `slope` INTEGER, `yards` INTEGER, `private_club` INTEGER NOT NULL, `my_rating` INTEGER, `played_before` INTEGER NOT NULL, `notes` TEXT, `hidden` INTEGER NOT NULL)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_golf_course_osm_id` ON `golf_course` (`osm_id`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `golf_round` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `course_id` INTEGER NOT NULL, `date` TEXT NOT NULL, `score` INTEGER NOT NULL, `handicap` REAL, `notes` TEXT)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_golf_round_course_id` ON `golf_round` (`course_id`)")
+    }
+}
+
+val MIGRATIONS = arrayOf(MIGRATION_1_2)

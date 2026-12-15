@@ -75,6 +75,44 @@ class XlsxWriterTest {
     }
 
     @Test
+    fun golfSheets() {
+        val data = sample.copy(
+            golf = BackupFile.GolfSection(
+                handicap = 18.4,
+                courses = listOf(
+                    BackupFile.CourseItem("c1", "Oak Park", par = 72, courseRating = 71.3, slope = 130, myRating = 8),
+                    BackupFile.CourseItem("c2", "Never Played", town = "Elm"),
+                    BackupFile.CourseItem("c3", "Hidden Range", hidden = true),
+                ),
+                rounds = listOf(
+                    BackupFile.RoundItem("c1", "2026-06-01", 88, 18.4, "With Ste"),
+                    BackupFile.RoundItem("c1", "2026-05-01", 96),
+                ),
+            ),
+        )
+        val sheets = DiaryWorkbook.sheets(data)
+        assertEquals(listOf("Diary", "Exercise", "Ste P Sayings", "Golf rounds", "Golf courses"), sheets.map { it.name })
+        val rounds = sheets[3].rows
+        assertEquals(3, rounds.size)
+        // Oldest first: 96 off 20 strokes = net 76, 4 over.
+        assertEquals(Cell.Number(96), rounds[1][3])
+        assertEquals(Cell.Number(76), rounds[1][7])
+        assertEquals(Cell.Text("4 over your handicap"), rounds[1][8])
+        assertEquals(Cell.Text("4 better than your handicap"), rounds[2][8])
+        assertEquals(Cell.Text("With Ste"), rounds[2][9])
+        val courses = sheets[4].rows
+        assertEquals(listOf("Oak Park", "Never Played"), courses.drop(1).map { (it[0] as Cell.Text).value })
+        assertEquals(Cell.Decimal(71.3), courses[1][4])
+        assertEquals(Cell.Number(88), courses[1][9])
+        assertEquals(Cell.Decimal(92.0), courses[1][10])
+        assertEquals(Cell.Number(8), courses[1][11])
+
+        val bytes = ByteArrayOutputStream().also { XlsxWriter.write(sheets, it) }.toByteArray()
+        assertTrue(unzip(bytes).getValue("xl/worksheets/sheet5.xml").contains("<v>71.3</v>"))
+        assertEquals(3, DiaryWorkbook.sheets(sample).size)
+    }
+
+    @Test
     fun excelDateEpoch() {
         val bytes = ByteArrayOutputStream().also {
             XlsxWriter.write(listOf(Sheet("S", listOf(listOf(Cell.Text("h")), listOf(Cell.Date(LocalDate.of(1900, 3, 1)))))), it)

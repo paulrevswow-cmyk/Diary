@@ -17,6 +17,8 @@ data class BackupFile(
     val diary: List<DiaryItem> = emptyList(),
     val swims: List<SwimItem> = emptyList(),
     val sayings: List<SayingItem> = emptyList(),
+    /** Added in version 2. Null in older files and those made from the spreadsheet. */
+    val golf: GolfSection? = null,
 ) {
     @Serializable
     data class DiaryItem(val date: String, val text: String)
@@ -33,9 +35,49 @@ data class BackupFile(
     @Serializable
     data class SayingItem(val text: String)
 
+    @Serializable
+    data class GolfSection(
+        /** Dad's current handicap index; negative for a plus handicap. */
+        val handicap: Double? = null,
+        val courses: List<CourseItem> = emptyList(),
+        val rounds: List<RoundItem> = emptyList(),
+    )
+
+    /** [ref] links rounds to their course within the file. */
+    @Serializable
+    data class CourseItem(
+        val ref: String,
+        val name: String,
+        @SerialName("osm_id") val osmId: String? = null,
+        val lat: Double? = null,
+        val lon: Double? = null,
+        val town: String? = null,
+        val website: String? = null,
+        val phone: String? = null,
+        val holes: Int? = null,
+        val par: Int? = null,
+        @SerialName("course_rating") val courseRating: Double? = null,
+        val slope: Int? = null,
+        val yards: Int? = null,
+        @SerialName("private_club") val privateClub: Boolean = false,
+        @SerialName("my_rating") val myRating: Int? = null,
+        @SerialName("played_before") val playedBefore: Boolean = false,
+        val notes: String? = null,
+        val hidden: Boolean = false,
+    )
+
+    @Serializable
+    data class RoundItem(
+        val course: String,
+        val date: String,
+        val score: Int,
+        val handicap: Double? = null,
+        val notes: String? = null,
+    )
+
     companion object {
         const val FORMAT = "dads-diary"
-        const val VERSION = 1
+        const val VERSION = 2
 
         private val json = Json { ignoreUnknownKeys = true }
         private val prettyJson = Json { prettyPrint = true }
@@ -56,6 +98,15 @@ data class BackupFile(
             file.swims.forEach {
                 require(isoDate.matches(it.date)) { "Bad swim date: ${it.date}" }
                 require(it.metres > 0) { "Bad swim distance on ${it.date}" }
+            }
+            file.golf?.let { g ->
+                val refs = g.courses.map { it.ref }.toSet()
+                require(refs.size == g.courses.size) { "The file has two golf courses with the same ref." }
+                g.rounds.forEach {
+                    require(isoDate.matches(it.date)) { "Bad golf round date: ${it.date}" }
+                    require(it.course in refs) { "A golf round on ${it.date} is for a course that isn't in the file." }
+                    require(it.score > 0) { "Bad golf score on ${it.date}" }
+                }
             }
             require(file.diary.map { it.date }.toSet().size == file.diary.size) {
                 "The file has two diary entries for the same day."

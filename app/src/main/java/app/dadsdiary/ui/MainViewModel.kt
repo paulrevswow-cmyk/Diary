@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import app.dadsdiary.data.AppDatabase
 import app.dadsdiary.data.BackupFile
 import app.dadsdiary.data.replaceAllWith
+import app.dadsdiary.golf.GolfPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -61,12 +62,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val text = getApplication<Application>().contentResolver.openInputStream(uri)
                         ?.use { it.readBytes().decodeToString() }
                         ?: throw IllegalArgumentException("Couldn't open that file.")
-                    db.replaceAllWith(BackupFile.parse(text))
+                    val file = BackupFile.parse(text)
+                    db.replaceAllWith(file).also {
+                        // A backup carries Dad's handicap too; the spreadsheet file doesn't, so leave it.
+                        file.golf?.let { g -> GolfPrefs.get(getApplication()).setHandicap(g.handicap) }
+                    }
                 }
                 markSetUp()
                 ImportState.Done(
-                    "Files received: ${summary.diaryEntries} reports, ${summary.swims} swims " +
-                        "and ${summary.sayings} sayings.",
+                    "Files received: ${summary.diaryEntries} reports, ${summary.swims} swims, " +
+                        "${summary.sayings} sayings" + if (summary.golfRounds > 0) " and ${summary.golfRounds} golf rounds." else ".",
                 )
             } catch (e: IllegalArgumentException) {
                 ImportState.Failed(e.message ?: "That file couldn't be loaded.")
