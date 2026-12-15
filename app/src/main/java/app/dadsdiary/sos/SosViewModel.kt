@@ -39,20 +39,27 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hasPermission() = finder.hasPermission()
 
+    /** False when only approximate location is allowed: distances can then be a couple of miles out. */
+    private val _precise = MutableStateFlow(finder.hasPrecise())
+    val precise: StateFlow<Boolean> = _precise.asStateFlow()
+
     fun permissionDenied() {
         _status.value = SosStatus.NeedPermission
     }
 
+    /** Always asks the phone for a new position, so "Check where I am again" really does. */
     fun locate() {
         if (_status.value == SosStatus.Locating) return
+        _precise.value = finder.hasPrecise()
         viewModelScope.launch {
             _status.value = SosStatus.Locating
-            _status.value = when (val r = finder.find()) {
+            _status.value = when (val r = finder.find(fresh = true)) {
                 is LocateResult.Found -> {
-                    val now = System.currentTimeMillis()
-                    _here.value = Here(r.place, now, live = true)
+                    // "Live" if the fix is from the last 15 minutes; an older one gets its date shown.
+                    val live = System.currentTimeMillis() - r.at < 15 * 60_000L
+                    _here.value = Here(r.place, r.at, live)
                     prefs.lastPlace = r.place
-                    prefs.lastPlaceAt = now
+                    prefs.lastPlaceAt = r.at
                     SosStatus.Idle
                 }
                 LocateResult.NoPermission -> SosStatus.NeedPermission

@@ -206,7 +206,7 @@ private fun StatusCard(
         Status.NeedPermission -> Note {
             Text(
                 if (haveOldPlace) "To measure distances from where you are now, allow the app to use your location."
-                else "To find golf courses near you, allow the app to use your location. Only a rough position is used.",
+                else "To find golf courses near you, allow the app to use your location. It stays on your phone; only the search area is sent.",
                 style = MaterialTheme.typography.bodyLarge,
             )
             Button(onClick = ask, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Allow location") }

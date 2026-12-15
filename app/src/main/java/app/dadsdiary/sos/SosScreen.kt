@@ -59,6 +59,7 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
     val nearest by vm.nearest.collectAsStateWithLifecycle()
     val here by vm.here.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
+    val precise by vm.precise.collectAsStateWithLifecycle()
     var askedOnce by rememberSaveable { mutableStateOf(false) }
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         askedOnce = true
@@ -79,7 +80,7 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
         when (status) {
             SosStatus.Locating -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(28.dp))
-                Text("Finding where you are…", style = MaterialTheme.typography.bodyLarge)
+                Text("Checking where you are…", style = MaterialTheme.typography.bodyLarge)
             }
             SosStatus.NeedPermission -> Note {
                 Text("To find the nearest Holts pub, allow the app to use your location.", style = MaterialTheme.typography.bodyLarge)
@@ -103,6 +104,18 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
             }
             SosStatus.Idle -> Unit
         }
+        if (status != SosStatus.NeedPermission && !precise && vm.hasPermission()) {
+            Note {
+                Text(
+                    "Your phone is only sharing your rough location, so the distances could be a couple of miles out. " +
+                        "Tap below and choose \"Precise\" to fix this.",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Button(onClick = { askPermission.launch(LocationFinder.PERMISSIONS) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text("Use my exact location")
+                }
+            }
+        }
 
         val list = nearest
         if (list != null && list.isNotEmpty()) {
@@ -125,13 +138,7 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
                     }
                 }
             }
-            here?.takeIf { !it.live }?.let { h ->
-                Text(
-                    "Measured from where you were on " + Instant.ofEpochMilli(h.at).atZone(ZoneId.systemDefault()).toLocalDate().longText() + ".",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            here?.let { h -> Text(checkedText(h), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
             if (list.size > 1) {
                 Text("Other Holts pubs nearby", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() })
@@ -167,6 +174,16 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp),
         )
+    }
+}
+
+/** "Location checked at 14:32." or, for an old position, "Measured from where you were on Tuesday 3 December." */
+private fun checkedText(h: app.dadsdiary.golf.Here): String {
+    val at = Instant.ofEpochMilli(h.at).atZone(ZoneId.systemDefault())
+    return if (h.live) {
+        "Location checked at " + at.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("H:mm")) + "."
+    } else {
+        "Measured from where you were on " + at.toLocalDate().longText() + "."
     }
 }
 

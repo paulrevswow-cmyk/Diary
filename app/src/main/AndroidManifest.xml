@@ -2,8 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Golf: finding courses near the phone. Approximate location is all that's needed. -->
+    <!-- Golf and SOS: where the phone is. Precise for SOS's nearest pub; approximate still works. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Lets the app see the phone's speech recogniser (Android 11+ package visibility). -->

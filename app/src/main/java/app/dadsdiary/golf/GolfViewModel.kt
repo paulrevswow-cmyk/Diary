@@ -64,11 +64,12 @@ class GolfViewModel(app: Application) : AndroidViewModel(app) {
             _status.value = Status.Locating
             when (val r = finder.find()) {
                 is LocateResult.Found -> {
-                    val now = System.currentTimeMillis()
-                    _here.value = Here(r.place, now, live = true)
+                    // "Live" if the fix is from the last 15 minutes; an older one gets its date shown.
+                    val live = System.currentTimeMillis() - r.at < 15 * 60_000L
+                    _here.value = Here(r.place, r.at, live)
                     prefs.lastPlace = r.place
-                    prefs.lastPlaceAt = now
-                    if (scanAnyway || needsScan(r.place, now)) scan(r.place) else _status.value = Status.Idle
+                    prefs.lastPlaceAt = r.at
+                    if (scanAnyway || needsScan(r.place, System.currentTimeMillis())) scan(r.place) else _status.value = Status.Idle
                 }
                 LocateResult.NoPermission -> _status.value = Status.NeedPermission
                 LocateResult.Off -> _status.value = Status.LocationOff
