@@ -105,6 +105,19 @@ large white-on-red "listening" button at 5.6:1.
 - **Backup and Excel**: golf is in the backup file (format version 2; version 1 files still load) and the Excel export adds "Golf rounds" and "Golf courses" sheets.
 - **Database**: version 2, adding the `golf_course` and `golf_round` tables. The migration is device-tested on a version-1 database containing data.
 
+### 4.7 SOS (added after golf)
+- **SOS tab** in alert red, with a pint-glass icon. One tap from anywhere shows the **nearest Joseph Holt pub**:
+  - its name and distance in large text (as the crow flies), and its address
+  - a big **Get directions** button, which opens Google Maps with directions from where he is (in the browser if the Maps app isn't installed)
+  - a **Ring the pub** button
+  - the next four nearest pubs, each with its own directions button
+- **The pub list** is built into the app (`app/src/main/assets/holts_pubs.json`), so it works instantly, with no server to wait for.
+  - All 126 pubs come from the brewery's own pub finder (joseph-holt.com), each with address, phone and map position.
+  - Each position is checked against the official postcode location (postcodes.io); one was 1.7 miles out, so its postcode is used.
+  - OpenStreetMap was tried first, but only about 45 Holts pubs are tagged there.
+  - To refresh the list when pubs open or close, run `python3 tools/holts_pubs.py`, then rebuild.
+- **Location**: uses the same approximate location as Golf, and falls back to the last known place, with a note saying when that was.
+
 ---
 
 ## 5. Technical approach
@@ -179,6 +192,7 @@ Result on the real spreadsheet: 2,605 diary entries (2017-08-19 to 2025-06-12), 
 | 5 ✅ | Sayings list, settings, export to CSV/XLSX, backups, large-text and accessibility pass | 0.5–1 day |
 | 6 | Test on a real phone with Dad, then adjust button sizes and wording | ongoing |
 | 7 ✅ | Golf: nearby courses, scorecards, rounds, handicap comparison, rating out of 10 | 1 day |
+| 8 ✅ | SOS: nearest Joseph Holt pub, with Google Maps directions | 0.5 day |
 
 **Install:** download the APK from GitHub Actions, then sideload it onto Dad's phone (allow "install unknown apps" once). The Play Store isn't needed for one user. Google Play internal testing is an option if you want automatic updates.
 

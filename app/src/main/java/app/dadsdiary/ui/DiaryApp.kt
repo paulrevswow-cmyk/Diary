@@ -13,6 +13,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.GolfCourse
+import androidx.compose.material.icons.filled.SportsBar
+import androidx.compose.material3.NavigationBarItemDefaults
+import app.dadsdiary.sos.SosScreen
+import app.dadsdiary.ui.theme.Spy
 import androidx.compose.material.icons.filled.Pool
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -57,6 +61,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     Diary("Files", Icons.Filled.Search),
     Swimming("Training", Icons.Filled.Pool),
     Golf("Golf", Icons.Filled.GolfCourse),
+    Sos("SOS", Icons.Filled.SportsBar),
 }
 
 @Composable
@@ -88,6 +93,12 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
                         onClick = { tab = t; openedFromDiary = false; overlay = null },
                         icon = { Icon(t.icon, contentDescription = null) },
                         label = { Text(t.label, style = MaterialTheme.typography.labelMedium) },
+                        // SOS stands out in alert red.
+                        colors = if (t == Tab.Sos) {
+                            NavigationBarItemDefaults.colors(unselectedIconColor = Spy.Alert, unselectedTextColor = Spy.Alert, selectedTextColor = Spy.Alert)
+                        } else {
+                            NavigationBarItemDefaults.colors()
+                        },
                     )
                 }
             }
@@ -112,6 +123,7 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
                     )
                     Tab.Swimming -> SwimmingScreen(Modifier.padding(padding))
                     Tab.Golf -> GolfScreen(Modifier.padding(padding))
+                    Tab.Sos -> SosScreen(Modifier.padding(padding))
                     Tab.Diary -> DiaryScreen(
                         onOpenEntry = { date ->
                             todayVm.open(date)

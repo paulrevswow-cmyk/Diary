@@ -1,0 +1,200 @@
+package app.dadsdiary.sos
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Directions
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.dadsdiary.golf.Geo
+import app.dadsdiary.golf.LocationFinder
+import app.dadsdiary.today.longText
+import app.dadsdiary.ui.theme.Spy
+import java.time.Instant
+import java.time.ZoneId
+
+@Composable
+fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
+    val context = LocalContext.current
+    val nearest by vm.nearest.collectAsStateWithLifecycle()
+    val here by vm.here.collectAsStateWithLifecycle()
+    val status by vm.status.collectAsStateWithLifecycle()
+    var askedOnce by rememberSaveable { mutableStateOf(false) }
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        askedOnce = true
+        if (r.values.any { it }) vm.locate() else vm.permissionDenied()
+    }
+
+    LaunchedEffect(Unit) { if (vm.hasPermission()) vm.locate() else vm.permissionDenied() }
+
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.padding(horizontal = 4.dp)) {
+            Text("SOS · EMERGENCY EXTRACTION", style = MaterialTheme.typography.labelSmall, color = Spy.Alert)
+            Text("Nearest Joseph Holt pub", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        }
+
+        when (status) {
+            SosStatus.Locating -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(Modifier.size(28.dp))
+                Text("Finding where you are…", style = MaterialTheme.typography.bodyLarge)
+            }
+            SosStatus.NeedPermission -> Note {
+                Text("To find the nearest Holts pub, allow the app to use your location.", style = MaterialTheme.typography.bodyLarge)
+                Button(onClick = { askPermission.launch(LocationFinder.PERMISSIONS) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text("Allow location")
+                }
+                if (askedOnce) {
+                    OutlinedButton(
+                        onClick = { open(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    ) { Text("Open the phone's settings") }
+                }
+            }
+            SosStatus.LocationOff -> Note {
+                Text("Location is switched off. Turn it on (swipe down from the top of the screen), then tap Try again.", style = MaterialTheme.typography.bodyLarge)
+                Button(onClick = vm::locate, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Try again") }
+            }
+            SosStatus.NotFound -> Note {
+                Text("Couldn't work out where you are just now.", style = MaterialTheme.typography.bodyLarge)
+                Button(onClick = vm::locate, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Try again") }
+            }
+            SosStatus.Idle -> Unit
+        }
+
+        val list = nearest
+        if (list != null && list.isNotEmpty()) {
+            val best = list.first()
+            ElevatedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(best.pub.name, style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Serif)
+                    Text(Geo.milesText(best.miles), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+                    Text("as the crow flies", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(best.pub.address, style = MaterialTheme.typography.bodyLarge)
+                    Button(onClick = { directions(context, best.pub) }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+                        Icon(Icons.Filled.Directions, contentDescription = null, modifier = Modifier.size(30.dp))
+                        Text("  Get directions", style = MaterialTheme.typography.titleLarge)
+                    }
+                    best.pub.phone?.let { phone ->
+                        OutlinedButton(onClick = { ring(context, phone) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                            Icon(Icons.Filled.Phone, contentDescription = null)
+                            Text("  Ring the pub")
+                        }
+                    }
+                }
+            }
+            here?.takeIf { !it.live }?.let { h ->
+                Text(
+                    "Measured from where you were on " + Instant.ofEpochMilli(h.at).atZone(ZoneId.systemDefault()).toLocalDate().longText() + ".",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (list.size > 1) {
+                Text("Other Holts pubs nearby", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() })
+                HorizontalDivider()
+                list.drop(1).forEach { n ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                            Text(n.pub.name, style = MaterialTheme.typography.titleMedium)
+                            Text(Geo.milesText(n.miles) + " · " + n.pub.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(onClick = { directions(context, n.pub) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Icon(Icons.Filled.Directions, contentDescription = "Directions to ${n.pub.name}")
+                        }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
+
+        if (status != SosStatus.NeedPermission) {
+            OutlinedButton(
+                onClick = vm::locate,
+                enabled = status != SosStatus.Locating,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) {
+                Icon(Icons.Filled.MyLocation, contentDescription = null)
+                Text("  Check where I am again")
+            }
+        }
+        Text(
+            "Pub list from joseph-holt.com, December 2026.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun Note(content: @Composable () -> Unit) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+    }
+}
+
+/** Google Maps directions from here to the pub (in the Maps app if it's installed, otherwise the browser). */
+fun directionsUri(pub: Pub): Uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${pub.lat},${pub.lon}")
+
+private fun directions(context: Context, pub: Pub) {
+    val maps = Intent(Intent.ACTION_VIEW, directionsUri(pub)).setPackage("com.google.android.apps.maps")
+    try {
+        context.startActivity(maps)
+    } catch (_: ActivityNotFoundException) {
+        open(context, Intent(Intent.ACTION_VIEW, directionsUri(pub)))
+    }
+}
+
+private fun ring(context: Context, phone: String) =
+    open(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone.filter { it.isDigit() || it == '+' })))
+
+private fun open(context: Context, intent: Intent) {
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+    }
+}
