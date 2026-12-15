@@ -133,7 +133,7 @@ Result on the real spreadsheet: 2,605 diary entries (2017-08-19 to 2025-06-12), 
 | Phase | Deliverable | Rough effort |
 |---|---|---|
 | 0 ✅ | Project skeleton, CI building an APK, import script and in-app file import | 0.5 day |
-| 1 | Room DB, Today screen with typing and autosave, date navigation | 1 day |
+| 1 ✅ | Room DB, Today screen with typing and autosave, date navigation | 1 day |
 | 2 | **Dictation** (continuous, live, append, voice punctuation) | 1 day |
 | 3 | Diary search (FTS, highlights) and browse list, entry view | 1 day |
 | 4 | Swim input (metres/lengths), swim list, totals, chart | 1 day |

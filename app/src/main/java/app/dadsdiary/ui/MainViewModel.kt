@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -30,6 +31,18 @@ sealed interface ImportState {
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val db = AppDatabase.get(app)
+    private val prefs = app.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
+
+    /** True once Dad has loaded a file or chosen to start an empty diary. */
+    private val _setUpDone = MutableStateFlow(prefs.getBoolean(KEY_SET_UP, false))
+    val setUpDone: StateFlow<Boolean> = _setUpDone.asStateFlow()
+
+    fun startEmpty() = markSetUp()
+
+    private fun markSetUp() {
+        prefs.edit().putBoolean(KEY_SET_UP, true).apply()
+        _setUpDone.update { true }
+    }
 
     /** Null until the first read from the database completes. */
     val counts: StateFlow<Counts?> = combine(
@@ -50,6 +63,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         ?: throw IllegalArgumentException("Couldn't open that file.")
                     db.replaceAllWith(BackupFile.parse(text))
                 }
+                markSetUp()
                 ImportState.Done(
                     "Loaded ${summary.diaryEntries} diary entries, ${summary.swims} swims " +
                         "and ${summary.sayings} sayings.",
@@ -64,5 +78,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun dismissImportMessage() {
         _importState.value = ImportState.Idle
+    }
+
+    private companion object {
+        const val KEY_SET_UP = "set_up_done"
     }
 }

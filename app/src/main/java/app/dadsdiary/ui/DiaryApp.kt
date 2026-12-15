@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.dadsdiary.today.TodayScreen
 import java.text.NumberFormat
 
 private enum class Tab(val label: String, val icon: ImageVector) {
@@ -49,6 +50,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 fun DiaryApp(vm: MainViewModel = viewModel()) {
     val counts by vm.counts.collectAsStateWithLifecycle()
     val importState by vm.importState.collectAsStateWithLifecycle()
+    val setUpDone by vm.setUpDone.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.Today) }
     var confirmReplace by rememberSaveable { mutableStateOf(false) }
 
@@ -72,15 +74,24 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
         },
     ) { padding ->
         val c = counts
-        Column(
-            Modifier.fillMaxSize().padding(padding).padding(24.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            when {
-                c == null -> CircularProgressIndicator()
-                c.isEmpty -> FirstRun(onImport = startImport, working = importState == ImportState.Working)
-                else -> Placeholder(tab, c, onImport = { confirmReplace = true })
+        val firstRun = c != null && c.isEmpty && !setUpDone
+        if (c != null && !firstRun && tab == Tab.Today) {
+            TodayScreen(Modifier.padding(padding))
+        } else {
+            Column(
+                Modifier.fillMaxSize().padding(padding).padding(24.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                when {
+                    c == null -> CircularProgressIndicator()
+                    firstRun -> FirstRun(
+                        onImport = startImport,
+                        onStartEmpty = vm::startEmpty,
+                        working = importState == ImportState.Working,
+                    )
+                    else -> Placeholder(tab, c, onImport = { if (c.isEmpty) startImport() else confirmReplace = true })
+                }
             }
         }
     }
@@ -111,7 +122,7 @@ fun DiaryApp(vm: MainViewModel = viewModel()) {
 }
 
 @Composable
-private fun FirstRun(onImport: () -> Unit, working: Boolean) {
+private fun FirstRun(onImport: () -> Unit, onStartEmpty: () -> Unit, working: Boolean) {
     Text("Welcome to your Diary", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
     Text(
         "To bring in your old diary and swims, tap the button below and choose the diary file you were sent.",
@@ -124,6 +135,9 @@ private fun FirstRun(onImport: () -> Unit, working: Boolean) {
         Button(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
             Text("Load diary file")
         }
+        TextButton(onClick = onStartEmpty, modifier = Modifier.heightIn(min = 56.dp)) {
+            Text("No file? Start an empty diary")
+        }
     }
 }
 
@@ -133,7 +147,7 @@ private fun Placeholder(tab: Tab, c: Counts, onImport: () -> Unit) {
     val n = NumberFormat.getIntegerInstance()
     Text(tab.label, style = MaterialTheme.typography.headlineMedium)
     val body = when (tab) {
-        Tab.Today -> "Dictating today's entry is coming next."
+        Tab.Today -> ""
         Tab.Diary -> "${n.format(c.diary)} diary entries and ${n.format(c.sayings)} sayings loaded. Search is coming soon."
         Tab.Swimming -> "${n.format(c.swims)} swims, ${n.format(c.swimMetres)} metres in total. Charts are coming soon."
     }

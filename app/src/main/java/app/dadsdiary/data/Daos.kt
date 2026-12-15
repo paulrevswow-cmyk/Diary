@@ -10,6 +10,18 @@ interface DiaryDao {
     @Insert
     suspend fun insertAll(entries: List<DiaryEntry>)
 
+    @Insert
+    suspend fun insert(entry: DiaryEntry): Long
+
+    @Query("SELECT * FROM diary_entry WHERE date = :date")
+    suspend fun getByDate(date: String): DiaryEntry?
+
+    @Query("UPDATE diary_entry SET text = :text, updated_at = :updatedAt WHERE date = :date")
+    suspend fun updateText(date: String, text: String, updatedAt: Long): Int
+
+    @Query("DELETE FROM diary_entry WHERE date = :date")
+    suspend fun deleteByDate(date: String)
+
     @Query("DELETE FROM diary_entry")
     suspend fun deleteAll()
 
