@@ -11,7 +11,7 @@ import org.junit.Test
 class GolfStatsTest {
     private val here = Place(52.0, -1.0)
     private val near = GolfCourse(id = 1, name = "Near", lat = 52.05, lon = -1.0, par = 72, courseRating = 72.0, slope = 113, myRating = 6)
-    private val mid = GolfCourse(id = 2, name = "Mid", lat = 52.3, lon = -1.0, playedBefore = true, myRating = 9)
+    private val mid = GolfCourse(id = 2, name = "Mid", lat = 52.2, lon = -1.0, playedBefore = true, myRating = 9)
     private val far = GolfCourse(id = 3, name = "Far", lat = 54.0, lon = -1.0, par = 70)
     private val byHand = GolfCourse(id = 4, name = "By hand")
     private val hidden = GolfCourse(id = 5, name = "Driving range", lat = 52.01, lon = -1.0, hidden = true)
@@ -52,6 +52,14 @@ class GolfStatsTest {
         assertEquals(listOf("Near", "Mid", "By hand"), all.shown(CourseFilter.All).map { it.course.name })
         assertEquals(listOf("By hand"), all.shown(CourseFilter.NotPlayed).map { it.course.name })
         assertEquals(listOf("Driving range"), all.shown(CourseFilter.All, hidden = true).map { it.course.name })
+    }
+
+    @Test
+    fun nearbyMeansWithinTwentyMiles() {
+        val at19 = GolfCourse(id = 7, name = "19 miles", lat = 52.275, lon = -1.0)
+        val at21 = GolfCourse(id = 8, name = "21 miles", lat = 52.305, lon = -1.0)
+        val list = GolfStats.summarise(listOf(at19, at21), emptyList(), here)
+        assertEquals(listOf("19 miles"), list.shown(CourseFilter.All).map { it.course.name })
     }
 
     @Test

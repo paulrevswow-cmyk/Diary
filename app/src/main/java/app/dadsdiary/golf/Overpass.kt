@@ -42,7 +42,7 @@ object Overpass {
     )
 
     /**
-     * A box just big enough to hold the 50-mile circle; [parse] trims it to the circle. A box is
+     * A box just big enough to hold the search circle; [parse] trims it to the circle. A box is
      * far cheaper for the server than an "around" search, and the small timeout and memory
      * declared here let a busy server fit the request in sooner.
      */

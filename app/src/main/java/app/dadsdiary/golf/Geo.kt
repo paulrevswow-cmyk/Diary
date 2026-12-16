@@ -9,7 +9,7 @@ import kotlin.math.sqrt
 data class Place(val lat: Double, val lon: Double)
 
 object Geo {
-    const val SEARCH_MILES = 50.0
+    const val SEARCH_MILES = 20.0
     const val METRES_PER_MILE = 1609.344
     private const val EARTH_MILES = 3958.8
 

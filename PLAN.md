@@ -80,7 +80,7 @@ large white-on-red "listening" button at 5.6:1.
 - Export / Backup now / Restore.
 
 ### 4.6 Golf (added after phase 5)
-- **Golf tab** ("The Links"). It lists golf courses within **50 miles of where the phone is**, nearest first, with:
+- **Golf tab** ("The Links"). It lists golf courses within **20 miles of where the phone is** (50 until December 2026), nearest first, with:
   - distance, town and "Members only"
   - par, holes, course rating and slope
   - played status, rounds, best score and best round against his handicap
@@ -89,7 +89,7 @@ large white-on-red "listening" button at 5.6:1.
   - The phone's approximate location (Android's own location service; no Google Play library) is sent to OpenStreetMap's free Overpass service. It falls back to a second server if the first doesn't answer.
   - Driving ranges, pitch & putt, footgolf, indoor studios and closed courses are left out.
   - Par and holes are read from the map where they're known. On a real 50-mile test (central Birmingham) there were 296 courses; par was known for about 30% and websites for about 45%.
-  - It rescans automatically after 30 days, or after moving 10+ miles. There's also a "Scan again" button.
+  - It rescans automatically after 30 days, or after moving 10+ miles. Dad can also pull the list down, or tap "Scan again"; either takes a fresh location fix first.
   - A rescan **never overwrites** anything Dad has entered.
 - **Handicap**: Dad enters his WHS handicap index once, and can change it.
   - Each round stores the index on the day, so old rounds keep their verdict.
@@ -219,7 +219,7 @@ Result on the real spreadsheet: 2,605 diary entries (2017-08-19 to 2025-06-12), 
 | Duplicate dates | **Merged** into one entry per day |
 | Your access | **Occasional export** to Excel. No cloud sync. |
 | Exercise types | **Swimming only** |
-| Golf: where the 50 miles is measured from | The **phone's live location** |
+| Golf: where the 20 miles is measured from | The **phone's live location** |
 | Golf: course data | **OpenStreetMap**, with Dad filling in the gaps from the scorecard |
 | Golf: "rating" | The **official course rating and slope** (WHS), plus his own rating out of 10 |
 | Golf: rounds | **Several rounds per course**, each with its date, score and handicap |

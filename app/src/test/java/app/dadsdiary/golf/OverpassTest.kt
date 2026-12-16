@@ -29,7 +29,7 @@ class OverpassTest {
 
     @Test
     fun readsNamedCoursesWithinFiftyMilesNearestFirst() {
-        val found = Overpass.parse(answer, centre)
+        val found = Overpass.parse(answer, centre, miles = 50.0)
         assertEquals(listOf("Hilltop Golf Club", "Riverside & District GC", "Odd Data GC"), found.map { it.name })
 
         val hill = found[0]
@@ -85,12 +85,19 @@ class OverpassTest {
 
     @Test
     fun queryAsksForCoursesInABoxAroundThePoint() {
-        val q = Overpass.query(Place(51.5, -0.5))
+        val q = Overpass.query(Place(51.5, -0.5), miles = 50.0)
         // 50 miles is 0.7246° of latitude, and 1.1612° of longitude at 51.5° north.
         assertTrue(q, q.contains("[bbox:50.7754,-1.6612,52.2246,0.6612]"))
         assertTrue(q.contains("""nwr["leisure"="golf_course"];"""))
         assertTrue(q.startsWith("[out:json]"))
         assertTrue(q.endsWith("out center tags;"))
+    }
+
+    @Test
+    fun searchesTwentyMilesByDefault() {
+        assertEquals(20.0, Geo.SEARCH_MILES, 0.0)
+        // 20 miles is 0.2899° of latitude.
+        assertTrue(Overpass.query(Place(51.5, -0.5)).contains("[bbox:51.2101,"))
     }
 
     @Test

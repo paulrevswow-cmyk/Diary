@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
@@ -57,6 +58,7 @@ import java.time.ZoneId
 
 private enum class ListDialog { Handicap, AddCourse }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun GolfScreen(modifier: Modifier = Modifier, vm: GolfViewModel = viewModel()) {
     val courses by vm.courses.collectAsStateWithLifecycle()
@@ -92,12 +94,18 @@ fun GolfScreen(modifier: Modifier = Modifier, vm: GolfViewModel = viewModel()) {
     val shown = list.shown(filter)
     val hidden = list.shown(filter, hidden = true)
 
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    val busy = status == Status.Locating || status == Status.Scanning
+    val scanAgain = { if (vm.hasPermission()) vm.locate(scanAnyway = true) else ask() }
+
+    // Pull the list down to scan again.
+    PullToRefreshBox(isRefreshing = busy, onRefresh = scanAgain, modifier = modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item(key = "title") {
             Column(Modifier.fillMaxWidth().padding(top = 12.dp, start = 16.dp, end = 16.dp)) {
                 Text("MISSION LOG · THE LINKS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 Text("Golf courses", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
                 Text(whereText(here), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Pull down to scan again.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item(key = "handicap") { HandicapCard(handicap) { dialog = ListDialog.Handicap } }
@@ -131,8 +139,8 @@ fun GolfScreen(modifier: Modifier = Modifier, vm: GolfViewModel = viewModel()) {
         item(key = "actions") {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    onClick = { if (vm.hasPermission()) vm.locate(scanAnyway = true) else ask() },
-                    enabled = status != Status.Locating && status != Status.Scanning,
+                    onClick = scanAgain,
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 ) {
                     Icon(Icons.Filled.Refresh, contentDescription = null)
@@ -151,6 +159,7 @@ fun GolfScreen(modifier: Modifier = Modifier, vm: GolfViewModel = viewModel()) {
         }
         if (showHidden) items(hidden, key = { "h" + it.course.id }) { s -> CourseRow(s, handicap) { openId = s.course.id } }
     }
+    }
 
     when (dialog) {
         ListDialog.Handicap -> HandicapDialog(handicap, onSave = { vm.setHandicap(it); dialog = null }, onDismiss = { dialog = null })
@@ -162,10 +171,12 @@ fun GolfScreen(modifier: Modifier = Modifier, vm: GolfViewModel = viewModel()) {
     }
 }
 
+private val RADIUS = "${Geo.SEARCH_MILES.toInt()} miles"
+
 private fun whereText(here: Here?): String = when {
-    here == null -> "Within 50 miles of where you are"
-    here.live -> "Within 50 miles of where you are now"
-    else -> "Within 50 miles of where you were on " +
+    here == null -> "Within $RADIUS of where you are"
+    here.live -> "Within $RADIUS of where you are now"
+    else -> "Within $RADIUS of where you were on " +
         Instant.ofEpochMilli(here.at).atZone(ZoneId.systemDefault()).toLocalDate().longText()
 }
 
@@ -198,7 +209,7 @@ private fun StatusCard(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(28.dp))
                 Text(
-                    if (status == Status.Locating) "Finding where you are…" else "Scanning for golf courses within 50 miles… This can take a minute.",
+                    if (status == Status.Locating) "Finding where you are…" else "Scanning for golf courses within $RADIUS… This can take a minute.",
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
@@ -239,7 +250,7 @@ private fun StatusCard(
         }
         is Status.Scanned -> Note {
             Text(
-                "Scan complete: ${status.total} course${if (status.total == 1) "" else "s"} within 50 miles" +
+                "Scan complete: ${status.total} course${if (status.total == 1) "" else "s"} within $RADIUS" +
                     if (status.new > 0) ", ${status.new} new." else ".",
                 style = MaterialTheme.typography.bodyLarge,
             )

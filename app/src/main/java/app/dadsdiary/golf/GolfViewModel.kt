@@ -63,7 +63,8 @@ class GolfViewModel(app: Application) : AndroidViewModel(app) {
         if (_status.value == Status.Locating || _status.value == Status.Scanning) return
         viewModelScope.launch {
             _status.value = Status.Locating
-            when (val r = finder.find()) {
+            // A scan he asked for uses a fresh fix, so it searches around where he is now.
+            when (val r = finder.find(fresh = scanAnyway)) {
                 is LocateResult.Found -> {
                     // "Live" if the fix is from the last 15 minutes; an older one gets its date shown.
                     val live = System.currentTimeMillis() - r.at < 15 * 60_000L
