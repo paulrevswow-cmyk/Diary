@@ -33,6 +33,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.animation.AnimatedContent
+import app.dadsdiary.ui.Transitions
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
@@ -84,12 +86,17 @@ fun GolfScreen(modifier: Modifier = Modifier, vm: GolfViewModel = viewModel()) {
         return
     }
 
-    val open = openId?.let { id -> list.firstOrNull { it.course.id == id } }
+    // A course's page slides in over the list, and away again on Back.
+    AnimatedContent(
+        targetState = openId?.takeIf { id -> list.any { it.course.id == id } },
+        transitionSpec = { if (targetState != null) Transitions.open else Transitions.back },
+        label = "course",
+    ) { shownId ->
+    val open = shownId?.let { id -> list.firstOrNull { it.course.id == id } }
     if (open != null) {
         BackHandler { openId = null }
         CourseScreen(open, handicap, vm, onBack = { openId = null }, modifier = modifier)
-        return
-    }
+    } else {
 
     val shown = list.shown(filter)
     val hidden = list.shown(filter, hidden = true)
@@ -116,6 +123,7 @@ fun GolfScreen(modifier: Modifier = Modifier, vm: GolfViewModel = viewModel()) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
                 CourseFilter.entries.forEachIndexed { i, f ->
                     SegmentedButton(
+                        modifier = Modifier.heightIn(min = 48.dp),
                         selected = filter == f,
                         onClick = { filter = f },
                         shape = SegmentedButtonDefaults.itemShape(i, CourseFilter.entries.size),
@@ -171,6 +179,8 @@ fun GolfScreen(modifier: Modifier = Modifier, vm: GolfViewModel = viewModel()) {
             onDismiss = { dialog = null },
         )
         null -> Unit
+    }
+    }
     }
 }
 

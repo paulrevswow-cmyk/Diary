@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -89,6 +90,7 @@ fun SettingsScreen(
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 TextSize.entries.forEachIndexed { i, size ->
                     SegmentedButton(
+                        modifier = Modifier.heightIn(min = 48.dp),
                         selected = textSize == size,
                         onClick = { vm.settings.setTextSize(size) },
                         shape = SegmentedButtonDefaults.itemShape(i, TextSize.entries.size),
@@ -175,7 +177,7 @@ private fun PoolLength(vm: SettingsViewModel) {
                 text = it.take(3)
                 it.trim().toIntOrNull()?.takeIf { v -> v in SwimInput.POOL_RANGE }?.let { v -> vm.swimPrefs.poolMetres = v }
             },
-            modifier = Modifier.width(90.dp),
+            modifier = Modifier.width(90.dp).semantics { contentDescription = "Pool length in metres" },
             singleLine = true,
             isError = !valid,
             textStyle = MaterialTheme.typography.bodyLarge,

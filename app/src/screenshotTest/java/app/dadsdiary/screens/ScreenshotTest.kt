@@ -1,5 +1,7 @@
 package app.dadsdiary.screens
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -96,9 +98,35 @@ class ScreenshotTest {
         }
     }
 
+    private val problems = sortedSetOf<String>()
+
     private fun shot(name: String) {
         compose.waitForIdle()
         captureScreenRoboImage("build/screenshots/$name.png")
+        checkForScreenReader(name.substringAfter('-'))
+    }
+
+    /**
+     * What TalkBack would trip over: something tappable with nothing to read aloud, or a tap
+     * target under 48dp (Android's minimum for a finger). Written to build/screenshots/a11y.txt.
+     */
+    private fun checkForScreenReader(screen: String) {
+        val density = app.resources.displayMetrics.density
+        compose.onAllNodes(androidx.compose.ui.test.hasClickAction(), useUnmergedTree = false)
+            .fetchSemanticsNodes().forEach { node ->
+                val c = node.config
+                val words = (c.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+                    c.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+                    listOfNotNull(c.getOrNull(SemanticsProperties.EditableText)?.text)).joinToString(" ").trim()
+                val w = node.boundsInRoot.width / density
+                val h = node.boundsInRoot.height / density
+                if (words.isEmpty()) problems += "$screen: tappable with no label, at ${node.boundsInRoot}"
+                // Ignore items cut off at the screen edge: they're partly scrolled out of view.
+                if ((w < 47.5f || h < 47.5f) && node.boundsInRoot.top > 0f && w > 1f && h > 1f) {
+                    val size = "%.0f×%.0fdp".format(w, h)
+                    problems += "$screen: small tap target $size \"${words.take(40)}\""
+                }
+            }
     }
 
     private fun tap(text: String) = compose.onAllNodesWithText(text).onFirst().performClick()
@@ -119,6 +147,7 @@ class ScreenshotTest {
             compose.runOnUiThread { AppSettings.get(app).setTextSize(size) }
             walk(size.name.lowercase())
         }
+        java.io.File("build/screenshots/a11y.txt").writeText(problems.joinToString("\n", postfix = "\n"))
     }
 
     private fun walk(size: String) {

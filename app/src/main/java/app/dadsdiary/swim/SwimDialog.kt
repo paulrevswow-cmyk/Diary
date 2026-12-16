@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import app.dadsdiary.ui.focusWhenReady
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardType
@@ -84,7 +87,7 @@ fun SwimDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(
-                    Modifier.fillMaxWidth().then(if (canChangeDate) Modifier.clickable { pickingDate = true } else Modifier),
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (canChangeDate) Modifier.clickable { pickingDate = true } else Modifier),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -94,6 +97,7 @@ fun SwimDialog(
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     SwimUnit.entries.forEachIndexed { i, u ->
                         SegmentedButton(
+                            modifier = Modifier.heightIn(min = 48.dp),
                             selected = unit == u,
                             onClick = { unit = u; showError = false },
                             shape = SegmentedButtonDefaults.itemShape(i, SwimUnit.entries.size),
@@ -105,7 +109,8 @@ fun SwimDialog(
                     OutlinedTextField(
                         value = amount,
                         onValueChange = { amount = it.take(7); showError = false },
-                        modifier = Modifier.width(150.dp).focusRequester(focus),
+                        modifier = Modifier.width(150.dp).focusRequester(focus)
+                            .semantics { contentDescription = if (unit == SwimUnit.Metres) "Metres swum" else "Lengths swum" },
                         singleLine = true,
                         textStyle = MaterialTheme.typography.headlineMedium,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -118,7 +123,7 @@ fun SwimDialog(
                         OutlinedTextField(
                             value = pool,
                             onValueChange = { pool = it.take(3); showError = false },
-                            modifier = Modifier.width(80.dp),
+                            modifier = Modifier.width(80.dp).semantics { contentDescription = "Pool length in metres" },
                             singleLine = true,
                             textStyle = MaterialTheme.typography.bodyLarge,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

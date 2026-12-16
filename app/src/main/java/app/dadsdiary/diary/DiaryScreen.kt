@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -165,6 +166,7 @@ private fun OrderPicker(order: FilesOrder, onChange: (FilesOrder) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
         FilesOrder.entries.forEachIndexed { i, o ->
             SegmentedButton(
+                modifier = Modifier.heightIn(min = 48.dp),
                 selected = order == o,
                 onClick = { onChange(o) },
                 shape = SegmentedButtonDefaults.itemShape(i, FilesOrder.entries.size),

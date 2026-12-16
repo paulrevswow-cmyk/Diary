@@ -71,6 +71,7 @@ fun HoleParsScreen(course: GolfCourse, onSave: (List<Int?>) -> Unit, onBack: () 
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         listOf(9, 18).forEachIndexed { i, n ->
                             SegmentedButton(
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 selected = pars.size == n,
                                 onClick = { pars = Holes.resize(pars, n) },
                                 shape = SegmentedButtonDefaults.itemShape(i, 2),

@@ -1,5 +1,6 @@
 package app.dadsdiary.sos
 
+import androidx.core.net.toUri
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -195,7 +196,7 @@ private fun Note(content: @Composable () -> Unit) {
 }
 
 /** Google Maps directions from here to the pub (in the Maps app if it's installed, otherwise the browser). */
-fun directionsUri(pub: Pub): Uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${pub.lat},${pub.lon}")
+fun directionsUri(pub: Pub): Uri = "https://www.google.com/maps/dir/?api=1&destination=${pub.lat},${pub.lon}".toUri()
 
 private fun directions(context: Context, pub: Pub) {
     val maps = Intent(Intent.ACTION_VIEW, directionsUri(pub)).setPackage("com.google.android.apps.maps")
@@ -207,7 +208,7 @@ private fun directions(context: Context, pub: Pub) {
 }
 
 private fun ring(context: Context, phone: String) =
-    open(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone.filter { it.isDigit() || it == '+' })))
+    open(context, Intent(Intent.ACTION_DIAL, ("tel:" + phone.filter { it.isDigit() || it == '+' }).toUri()))
 
 private fun open(context: Context, intent: Intent) {
     try {

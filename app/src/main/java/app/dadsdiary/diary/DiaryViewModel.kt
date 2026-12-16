@@ -1,5 +1,6 @@
 package app.dadsdiary.diary
 
+import androidx.core.content.edit
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -47,7 +48,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     val order: StateFlow<FilesOrder> = _order.asStateFlow()
 
     fun setOrder(order: FilesOrder) {
-        prefs.edit().putString("files_order", order.name).apply()
+        prefs.edit { putString("files_order", order.name) }
         _order.value = order
     }
 

@@ -30,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,17 +64,18 @@ fun DailyReminderSettings() {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // The whole row is the switch: a bigger target, and TalkBack reads its name with it.
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(value = on, role = Role.Switch) { turnOn ->
+                set(turnOn)
+                if (turnOn && !allowed && Build.VERSION.SDK_INT >= 33) {
+                    askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text("Remind me to file my report", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Switch(
-                checked = on,
-                onCheckedChange = { turnOn ->
-                    set(turnOn)
-                    if (turnOn && !allowed && Build.VERSION.SDK_INT >= 33) {
-                        askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                },
-            )
+            Switch(checked = on, onCheckedChange = null)
         }
         Text(
             if (on) "Each day at ${ReminderTime.text(time)}, if there's no report for today yet." else "Off.",

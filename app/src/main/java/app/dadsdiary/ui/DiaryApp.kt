@@ -128,15 +128,24 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
         val c = counts
         val firstRun = c != null && c.isEmpty && !setUpDone
         val loadFile = { if (c == null || c.isEmpty) startImport() else confirmReplace = true }
-        if (c != null && !firstRun && overlay != null) {
-            when (overlay) {
-                Overlay.Sayings -> SayingsScreen(onBack = { overlay = null }, modifier = Modifier.padding(padding))
-                Overlay.Settings -> SettingsScreen(onBack = { overlay = null }, onRestore = loadFile, modifier = Modifier.padding(padding))
-                null -> Unit
-            }
-        } else if (c != null && !firstRun) {
-            tabState.SaveableStateProvider(tab.name) {
-                when (tab) {
+        if (c != null && !firstRun) {
+            // A page (Sayings, Q Branch) slides over the tabs; changing tab fades.
+            androidx.compose.animation.AnimatedContent(
+                targetState = overlay?.name ?: "tab:${tab.name}",
+                transitionSpec = {
+                    when {
+                        !targetState.startsWith("tab:") -> Transitions.open
+                        !initialState.startsWith("tab:") -> Transitions.back
+                        else -> Transitions.tab
+                    }
+                },
+                label = "screen",
+            ) { screen ->
+            when (screen) {
+                Overlay.Sayings.name -> SayingsScreen(onBack = { overlay = null }, modifier = Modifier.padding(padding))
+                Overlay.Settings.name -> SettingsScreen(onBack = { overlay = null }, onRestore = loadFile, modifier = Modifier.padding(padding))
+                else -> tabState.SaveableStateProvider(screen) {
+                when (Tab.valueOf(screen.removePrefix("tab:"))) {
                     Tab.Today -> TodayScreen(
                         modifier = Modifier.padding(padding),
                         vm = todayVm,
@@ -156,6 +165,8 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
                         modifier = Modifier.padding(padding),
                     )
                 }
+                }
+            }
             }
         } else {
             Column(
@@ -174,6 +185,9 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
             }
         }
     }
+
+    val showWhatsNew by vm.showWhatsNew.collectAsStateWithLifecycle()
+    if (showWhatsNew) WhatsNewDialog(onDismiss = vm::whatsNewSeen)
 
     if (confirmReplace) {
         AlertDialog(

@@ -1,5 +1,6 @@
 package app.dadsdiary.ui
 
+import androidx.core.content.edit
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -41,8 +42,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun startEmpty() = markSetUp()
 
     private fun markSetUp() {
-        prefs.edit().putBoolean(KEY_SET_UP, true).apply()
+        // A new install starts with nothing to announce.
+        prefs.edit { putBoolean(KEY_SET_UP, true).putInt(KEY_WHATS_NEW, WhatsNew.VERSION) }
         _setUpDone.update { true }
+    }
+
+    private val _showWhatsNew = MutableStateFlow(
+        WhatsNew.shouldShow(prefs.getBoolean(KEY_SET_UP, false), prefs.getInt(KEY_WHATS_NEW, 0)),
+    )
+    /** True after an update with news Dad hasn't seen yet. */
+    val showWhatsNew: StateFlow<Boolean> = _showWhatsNew.asStateFlow()
+
+    fun whatsNewSeen() {
+        prefs.edit { putInt(KEY_WHATS_NEW, WhatsNew.VERSION) }
+        _showWhatsNew.value = false
     }
 
     /** Null until the first read from the database completes. */
@@ -87,5 +100,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val KEY_SET_UP = "set_up_done"
+        const val KEY_WHATS_NEW = "whats_new_seen"
     }
 }

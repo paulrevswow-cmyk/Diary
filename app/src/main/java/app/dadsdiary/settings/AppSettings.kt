@@ -1,5 +1,8 @@
 package app.dadsdiary.settings
 
+import androidx.core.content.edit
+import app.dadsdiary.reminder.ReminderTime
+import java.time.LocalTime
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +22,7 @@ class AppSettings private constructor(context: Context) {
     val textSize: StateFlow<TextSize> = _textSize.asStateFlow()
 
     fun setTextSize(size: TextSize) {
-        prefs.edit().putInt("text_size", size.ordinal).apply()
+        prefs.edit { putInt("text_size", size.ordinal) }
         _textSize.value = size
     }
 
@@ -28,12 +31,12 @@ class AppSettings private constructor(context: Context) {
     val reminderOn: StateFlow<Boolean> = _reminderOn.asStateFlow()
 
     private val _reminderTime = MutableStateFlow(
-        app.dadsdiary.reminder.ReminderTime.fromMinutes(prefs.getInt("reminder_minutes", app.dadsdiary.reminder.ReminderTime.toMinutes(app.dadsdiary.reminder.ReminderTime.DEFAULT))),
+        ReminderTime.fromMinutes(prefs.getInt("reminder_minutes", ReminderTime.toMinutes(ReminderTime.DEFAULT))),
     )
-    val reminderTime: StateFlow<java.time.LocalTime> = _reminderTime.asStateFlow()
+    val reminderTime: StateFlow<LocalTime> = _reminderTime.asStateFlow()
 
-    fun setReminder(on: Boolean, time: java.time.LocalTime = _reminderTime.value) {
-        prefs.edit().putBoolean("reminder_on", on).putInt("reminder_minutes", app.dadsdiary.reminder.ReminderTime.toMinutes(time)).apply()
+    fun setReminder(on: Boolean, time: LocalTime = _reminderTime.value) {
+        prefs.edit { putBoolean("reminder_on", on).putInt("reminder_minutes", ReminderTime.toMinutes(time)) }
         _reminderOn.value = on
         _reminderTime.value = time
     }
@@ -41,7 +44,7 @@ class AppSettings private constructor(context: Context) {
     /** When a backup file was last saved or the diary last sent (epoch millis), or 0. */
     var lastBackupMillis: Long
         get() = prefs.getLong("last_backup", 0)
-        set(value) = prefs.edit().putLong("last_backup", value).apply()
+        set(value) = prefs.edit { putLong("last_backup", value) }
 
     companion object {
         @Volatile private var instance: AppSettings? = null

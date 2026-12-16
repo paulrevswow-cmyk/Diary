@@ -1,5 +1,6 @@
 package app.dadsdiary.golf
 
+import androidx.core.net.toUri
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -114,8 +115,8 @@ fun CourseScreen(s: CourseSummary, handicap: Double?, vm: GolfViewModel, onBack:
                     }
                     if (c.website != null || c.phone != null) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            c.website?.let { w -> Action("Website", Icons.Filled.Language, Modifier.weight(1f)) { open(context, Intent(Intent.ACTION_VIEW, Uri.parse(w))) } }
-                            c.phone?.let { p -> Action("Ring", Icons.Filled.Phone, Modifier.weight(1f)) { open(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + p.filter { it.isDigit() || it == '+' }))) } }
+                            c.website?.let { w -> Action("Website", Icons.Filled.Language, Modifier.weight(1f)) { open(context, Intent(Intent.ACTION_VIEW, w.toUri())) } }
+                            c.phone?.let { p -> Action("Ring", Icons.Filled.Phone, Modifier.weight(1f)) { open(context, Intent(Intent.ACTION_DIAL, ("tel:" + p.filter { it.isDigit() || it == '+' }).toUri())) } }
                         }
                     }
                 }
@@ -342,11 +343,11 @@ private fun open(context: Context, intent: Intent) {
 }
 
 private fun openDirections(context: Context, lat: Double, lon: Double, name: String) {
-    val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$lat,$lon(${Uri.encode(name)})"))
+    val geo = Intent(Intent.ACTION_VIEW, "geo:0,0?q=$lat,$lon(${Uri.encode(name)})".toUri())
     try {
         context.startActivity(geo)
     } catch (_: ActivityNotFoundException) {
-        open(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lon")))
+        open(context, Intent(Intent.ACTION_VIEW, "https://www.google.com/maps/dir/?api=1&destination=$lat,$lon".toUri()))
     }
 }
 

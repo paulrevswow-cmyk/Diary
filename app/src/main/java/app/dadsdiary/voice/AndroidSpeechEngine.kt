@@ -1,5 +1,6 @@
 package app.dadsdiary.voice
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -63,6 +64,9 @@ class AndroidSpeechEngine(private val context: Context) : SpeechEngine {
             listener?.onFinal(best(results) ?: "")
         }
 
+        // Three of the codes are our own copies of Android 12 constants (see below), which lint
+        // can't match against SpeechRecognizer's list.
+        @SuppressLint("SwitchIntDef")
         override fun onError(error: Int) {
             listener?.onError(
                 when (error) {

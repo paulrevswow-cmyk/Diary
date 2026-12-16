@@ -1,7 +1,7 @@
 package app.dadsdiary.guide
 
 import android.content.Context
-import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.Bundle
@@ -185,7 +185,7 @@ internal fun renderGuide(context: Context): List<ImageBitmap> =
                 pdf.openPage(i).use { page ->
                     val width = 1500
                     val height = width * page.height / page.width
-                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    val bitmap = createBitmap(width, height)
                     bitmap.eraseColor(Color.WHITE) // pages are see-through otherwise
                     page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     bitmap.asImageBitmap()

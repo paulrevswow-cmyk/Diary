@@ -30,6 +30,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -63,7 +64,7 @@ fun SwimmingScreen(modifier: Modifier = Modifier, vm: SwimmingViewModel = viewMo
     var mode by rememberSaveable { mutableStateOf(ChartMode.Months) }
     val years = SwimStats.years(list, today.year)
     // Open on the latest year with swims, so the chart isn't empty after a break.
-    var year by rememberSaveable { mutableStateOf(list.firstOrNull()?.date?.year ?: today.year) }
+    var year by rememberSaveable { mutableIntStateOf(list.firstOrNull()?.date?.year ?: today.year) }
     var selected by rememberSaveable(mode, year) { mutableStateOf<Int?>(null) }
 
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -175,6 +176,7 @@ private fun ChartCard(
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 ChartMode.entries.forEachIndexed { i, m ->
                     SegmentedButton(
+                        modifier = Modifier.heightIn(min = 48.dp),
                         selected = mode == m,
                         onClick = { onMode(m) },
                         shape = SegmentedButtonDefaults.itemShape(i, ChartMode.entries.size),

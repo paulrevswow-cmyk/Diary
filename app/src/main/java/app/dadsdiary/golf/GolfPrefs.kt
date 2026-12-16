@@ -1,5 +1,6 @@
 package app.dadsdiary.golf
 
+import androidx.core.content.edit
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +15,7 @@ class GolfPrefs private constructor(context: Context) {
     val handicap: StateFlow<Double?> = _handicap.asStateFlow()
 
     fun setHandicap(index: Double?) {
-        prefs.edit().apply { if (index == null) remove("handicap") else putString("handicap", index.toString()) }.apply()
+        prefs.edit { if (index == null) remove("handicap") else putString("handicap", index.toString()) }
         _handicap.value = index
     }
 
@@ -25,7 +26,7 @@ class GolfPrefs private constructor(context: Context) {
 
     var lastPlaceAt: Long
         get() = prefs.getLong("place_at", 0)
-        set(value) = prefs.edit().putLong("place_at", value).apply()
+        set(value) = prefs.edit { putLong("place_at", value) }
 
     /** Where and when the last course search was made. */
     var lastScanPlace: Place?
@@ -34,7 +35,7 @@ class GolfPrefs private constructor(context: Context) {
 
     var lastScanAt: Long
         get() = prefs.getLong("scan_at", 0)
-        set(value) = prefs.edit().putLong("scan_at", value).apply()
+        set(value) = prefs.edit { putLong("scan_at", value) }
 
     private fun readPlace(key: String): Place? {
         val lat = prefs.getString("${key}_lat", null)?.toDoubleOrNull() ?: return null
@@ -43,13 +44,13 @@ class GolfPrefs private constructor(context: Context) {
     }
 
     private fun writePlace(key: String, p: Place?) {
-        prefs.edit().apply {
+        prefs.edit {
             if (p == null) {
                 remove("${key}_lat"); remove("${key}_lon")
             } else {
                 putString("${key}_lat", p.lat.toString()); putString("${key}_lon", p.lon.toString())
             }
-        }.apply()
+        }
     }
 
     companion object {
