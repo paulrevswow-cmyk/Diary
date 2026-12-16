@@ -92,6 +92,7 @@ fun SettingsScreen(
                         selected = textSize == size,
                         onClick = { vm.settings.setTextSize(size) },
                         shape = SegmentedButtonDefaults.itemShape(i, TextSize.entries.size),
+                        icon = {}, // no tick: the gold fill shows the choice, and leaves room for big text
                     ) { Text(size.label, style = MaterialTheme.typography.labelMedium) }
                 }
             }

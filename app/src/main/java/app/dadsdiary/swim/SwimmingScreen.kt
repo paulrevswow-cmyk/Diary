@@ -178,6 +178,7 @@ private fun ChartCard(
                         selected = mode == m,
                         onClick = { onMode(m) },
                         shape = SegmentedButtonDefaults.itemShape(i, ChartMode.entries.size),
+                        icon = {}, // no tick: the gold fill shows the choice, and leaves room for big text
                     ) { Text(if (m == ChartMode.Months) "By month" else "By year", style = MaterialTheme.typography.labelLarge) }
                 }
             }

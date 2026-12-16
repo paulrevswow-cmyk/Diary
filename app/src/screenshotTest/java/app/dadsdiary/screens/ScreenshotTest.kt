@@ -1,10 +1,16 @@
 package app.dadsdiary.screens
 
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,7 +18,11 @@ import app.dadsdiary.MainActivity
 import app.dadsdiary.data.AppDatabase
 import app.dadsdiary.data.BackupFile
 import app.dadsdiary.data.replaceAllWith
-import com.github.takahirom.roborazzi.captureRoboImage
+import app.dadsdiary.golf.GolfPrefs
+import app.dadsdiary.golf.Place
+import app.dadsdiary.settings.AppSettings
+import app.dadsdiary.settings.TextSize
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -24,7 +34,8 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 /**
- * Renders the real screens with made-up data, for looking at layout without a phone.
+ * Renders the real screens with made-up data, for looking at layout without a phone: every screen,
+ * at each text size.
  * Skipped unless run with -Pscreenshots: ./gradlew testDebugUnitTest -Pscreenshots --tests '*ScreenshotTest*'
  * Images go to app/build/screenshots/.
  */
@@ -35,15 +46,17 @@ class ScreenshotTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
+    private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
+
     @Before
     fun setUp() {
         assumeTrue(System.getProperty("screenshots") == "true")
         val today = LocalDate.now()
-        val db = AppDatabase.get(ApplicationProvider.getApplicationContext())
+        val pars = listOf(4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 4, 3, 5, 4)
         runBlocking {
-            db.replaceAllWith(
+            AppDatabase.get(app).replaceAllWith(
                 BackupFile(
-                    format = BackupFile.FORMAT, version = 1,
+                    format = BackupFile.FORMAT, version = BackupFile.VERSION,
                     diary = (0L until 400L).map { i ->
                         val d = today.minusDays(i * 3 + 1)
                         BackupFile.DiaryItem(d.toString(), "Up early / Work till 11ish / Home, cheese on toast and a shower / Played golf with Dave at the club, lost 3 balls / Tea / Pint in the Wellington with Ross (entry $i)")
@@ -52,44 +65,109 @@ class ScreenshotTest {
                         val d = today.minusDays(i * 4 + 2)
                         BackupFile.SwimItem(d.toString(), (20 + (i % 40).toInt()) * 25, 20 + (i % 40).toInt(), 25)
                     },
-                    sayings = listOf(BackupFile.SayingItem("Close the car door before you drive off")),
+                    sayings = listOf(
+                        BackupFile.SayingItem("Close the car door before you drive off"),
+                        BackupFile.SayingItem("Never trust a man with two first names"),
+                    ),
+                    golf = BackupFile.GolfSection(
+                        handicap = 18.4,
+                        courses = listOf(
+                            BackupFile.CourseItem(
+                                "c1", "Heaton Park Golf Centre", lat = 53.536, lon = -2.252, town = "Prestwich", holes = 18, par = 70,
+                                courseRating = 69.1, slope = 121, website = "https://example.com", phone = "0161 000 0000",
+                                myRating = 8, playedBefore = true, holePars = pars,
+                            ),
+                            BackupFile.CourseItem("c2", "Worsley Golf Club", lat = 53.503, lon = -2.383, town = "Eccles", holes = 18, par = 71, privateClub = true),
+                            BackupFile.CourseItem("c3", "Didsbury Golf Club", lat = 53.405, lon = -2.231, town = "Didsbury", holes = 18),
+                            BackupFile.CourseItem("c4", "Chorlton-cum-Hardy Golf Club", lat = 53.425, lon = -2.278, holes = 18, par = 69),
+                        ),
+                        rounds = listOf(
+                            BackupFile.RoundItem("c1", today.minusDays(20).toString(), 92, 18.4),
+                            BackupFile.RoundItem("c1", today.minusDays(5).toString(), 88, 18.4, holeScores = pars.map { it + 1 }),
+                        ),
+                    ),
                 ),
             )
         }
-        ApplicationProvider.getApplicationContext<android.app.Application>()
-            .getSharedPreferences("app", 0).edit().putBoolean("set_up_done", true).commit()
+        app.getSharedPreferences("app", 0).edit().putBoolean("set_up_done", true).commit()
+        GolfPrefs.get(app).apply {
+            lastPlace = Place(53.4808, -2.2426) // central Manchester
+            lastPlaceAt = System.currentTimeMillis() - 2 * 3_600_000L
+        }
     }
 
     private fun shot(name: String) {
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("build/screenshots/$name.png")
+        captureScreenRoboImage("build/screenshots/$name.png")
     }
 
+    private fun tap(text: String) = compose.onAllNodesWithText(text).onFirst().performClick()
+
+    /** The database loads off the main thread, which the test clock doesn't wait for. */
+    private fun waitFor(text: String) = compose.waitUntil(10_000) {
+        compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun scrollTo(inList: String, target: String) =
+        compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(inList, substring = true)))
+            .performScrollToNode(hasText(target, substring = true))
+
     @Test
-    fun screens() {
+    fun everyScreenAtEachTextSize() {
         compose.mainClock.advanceTimeBy(2_000)
-        shot("1-today")
-        compose.onNodeWithText("Files").performClick()
-        shot("2-diary")
+        TextSize.entries.forEach { size ->
+            compose.runOnUiThread { AppSettings.get(app).setTextSize(size) }
+            walk(size.name.lowercase())
+        }
+    }
+
+    private fun walk(size: String) {
+        tap("Report")
+        shot("$size-01-report")
+
+        tap("Files")
+        compose.mainClock.advanceTimeBy(1_000)
+        shot("$size-02-files")
+        tap("Oldest first")
+        compose.mainClock.advanceTimeBy(1_000)
+        shot("$size-03-files-oldest-first")
+        tap("Newest first")
         compose.onNodeWithText("Search the files").performClick()
         compose.onNodeWithText("Search the files").performTextInput("golf dave")
         compose.mainClock.advanceTimeBy(1_000)
-        shot("3-search")
-        compose.onNodeWithText("Training").performClick()
-        shot("4-swimming")
-        compose.onNodeWithText("  Log a swim mission").performClick()
-        shot("5-swim-dialog")
-    }
+        shot("$size-04-search")
+        compose.onNodeWithContentDescription("Clear search").performClick()
 
-    @Test
-    fun filesAndQBranch() {
-        compose.mainClock.advanceTimeBy(2_000)
-        compose.onNodeWithText("Files").performClick()
-        compose.onNodeWithText("Oldest first").performClick()
-        compose.mainClock.advanceTimeBy(1_000)
-        shot("6-files-oldest-first")
         compose.onNodeWithContentDescription("More options").performClick()
-        compose.onNodeWithText("Q Branch: settings and backup").performClick()
-        shot("7-q-branch")
+        tap("The Ste P dossier")
+        shot("$size-05-sayings")
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        compose.onNodeWithContentDescription("More options").performClick()
+        tap("Q Branch: settings and backup")
+        shot("$size-06-q-branch")
+        scrollTo("Text size", "Safeguarding the files")
+        shot("$size-07-q-branch-lower")
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        tap("Training")
+        waitFor("This week")
+        shot("$size-08-training")
+        tap("  Log a swim mission")
+        shot("$size-09-swim-dialog")
+        tap("Cancel")
+
+        tap("Golf")
+        waitFor("Heaton Park Golf Centre")
+        shot("$size-10-golf")
+        tap("Heaton Park Golf Centre")
+        shot("$size-11-course")
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Log a total score"))
+        shot("$size-12-course-lower")
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        tap("SOS")
+        waitFor("Old Monkey")
+        shot("$size-13-sos")
     }
 }

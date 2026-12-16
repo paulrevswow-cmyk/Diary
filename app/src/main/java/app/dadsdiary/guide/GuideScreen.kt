@@ -37,6 +37,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -64,6 +71,27 @@ fun GuideScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    val vScroll = rememberScrollState()
+    val hScroll = rememberScrollState()
+    // Where to scroll once the pages are laid out at a new size, so the point being zoomed on stays put.
+    var anchor by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+    var viewport by remember { mutableStateOf(IntSize.Zero) }
+
+    /** Zooms to [to], keeping the point ([x], [y]) on screen where it is. */
+    fun zoomTo(to: Float, x: Float = viewport.width / 2f, y: Float = viewport.height / 2f) {
+        val new = to.coerceIn(ZOOMS.first(), ZOOMS.last())
+        val ratio = new / zoom
+        if (ratio == 1f) return
+        anchor = ((hScroll.value + x) * ratio - x) to ((vScroll.value + y) * ratio - y)
+        zoom = new
+    }
+    LaunchedEffect(zoom) {
+        val (x, y) = anchor ?: return@LaunchedEffect
+        withFrameNanos {} // after the pages have grown or shrunk
+        hScroll.scrollTo(x.roundToInt())
+        vScroll.scrollTo(y.roundToInt())
+        anchor = null
+    }
     val pages by produceState<List<ImageBitmap>?>(null) {
         value = runCatching { withContext(Dispatchers.IO) { renderGuide(context) } }.getOrDefault(emptyList())
     }
@@ -90,7 +118,8 @@ fun GuideScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                     val down = event.changes.filter { it.pressed }
                                     if (down.size >= 2) {
                                         val span = (down[0].position - down[1].position).getDistance()
-                                        if (last > 0f) zoom = (zoom * span / last).coerceIn(ZOOMS.first(), ZOOMS.last())
+                                        val middle = (down[0].position + down[1].position) / 2f
+                                        if (last > 0f) zoomTo(zoom * span / last, middle.x, middle.y)
                                         last = span
                                         event.changes.forEach { it.consume() }
                                     } else {
@@ -99,11 +128,12 @@ fun GuideScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                 } while (event.changes.any { it.pressed })
                             }
                         }
+                        .onSizeChanged { viewport = it }
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     val pageWidth = maxWidth * zoom
                     Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())
+                        Modifier.fillMaxSize().verticalScroll(vScroll).horizontalScroll(hScroll)
                             .padding(vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -124,12 +154,12 @@ fun GuideScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OutlinedButton(
-                onClick = { zoom = ZOOMS.lastOrNull { it < zoom - 0.01f } ?: ZOOMS.first() },
+                onClick = { zoomTo(ZOOMS.lastOrNull { it < zoom - 0.01f } ?: ZOOMS.first()) },
                 enabled = zoom > ZOOMS.first() + 0.01f,
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
             ) { Text("Smaller") }
             OutlinedButton(
-                onClick = { zoom = ZOOMS.firstOrNull { it > zoom + 0.01f } ?: ZOOMS.last() },
+                onClick = { zoomTo(ZOOMS.firstOrNull { it > zoom + 0.01f } ?: ZOOMS.last()) },
                 enabled = zoom < ZOOMS.last() - 0.01f,
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
             ) { Text("Bigger") }

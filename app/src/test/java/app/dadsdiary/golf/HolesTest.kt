@@ -90,4 +90,14 @@ class HolesTest {
         assertFalse(GolfRound(courseId = 1, date = "2026-06-01", score = 9, holeScores = "5,4,").isComplete)
         assertTrue(GolfRound(courseId = 1, date = "2026-06-01", score = 12, holeScores = "5,4,3").isComplete)
     }
+
+    @Test
+    fun parLinesReadLikeAScorecard() {
+        val pars = listOf(4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 4, 3, 5, null)
+        assertEquals(
+            listOf("Holes 1–9: 4 4 3 5 4 4 3 4 5 (36)", "Holes 10–18: 4 3 4 5 4 4 3 5 –"),
+            Holes.parLines(pars),
+        )
+        assertEquals(listOf("Holes 1–9: 3 3 3 3 3 3 3 3 3 (27)"), Holes.parLines(List(9) { 3 }))
+    }
 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -101,7 +102,18 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
                         selected = tab == t,
                         onClick = { tab = t; openedFromDiary = false; overlay = null },
                         icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(t.label, style = MaterialTheme.typography.labelMedium) },
+                        // One line, shrinking to fit at the biggest text sizes ("Training" used to wrap).
+                        label = {
+                            androidx.compose.foundation.text.BasicText(
+                                t.label,
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelMedium.copy(color = androidx.compose.material3.LocalContentColor.current),
+                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                                    minFontSize = 10.sp,
+                                    maxFontSize = MaterialTheme.typography.labelMedium.fontSize,
+                                ),
+                            )
+                        },
                         // SOS stands out in alert red.
                         colors = if (t == Tab.Sos) {
                             NavigationBarItemDefaults.colors(unselectedIconColor = Spy.Alert, unselectedTextColor = Spy.Alert, selectedTextColor = Spy.Alert)

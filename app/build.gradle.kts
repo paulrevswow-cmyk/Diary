@@ -61,7 +61,10 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
-            if (screenshots) test.systemProperty("screenshots", "true")
+            if (screenshots) {
+                test.systemProperty("screenshots", "true")
+                test.systemProperty("roborazzi.test.record", "true")
+            }
         }
     }
 }

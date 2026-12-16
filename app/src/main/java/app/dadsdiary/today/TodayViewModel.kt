@@ -7,6 +7,7 @@ import app.dadsdiary.AppScope
 import app.dadsdiary.data.AppDatabase
 import app.dadsdiary.data.RoomDiaryStore
 import app.dadsdiary.data.SwimStore
+import app.dadsdiary.reminder.Reminders
 import app.dadsdiary.swim.DaySwim
 import app.dadsdiary.swim.SwimPrefs
 import app.dadsdiary.swim.toDaySwims
@@ -29,6 +30,17 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
     private val db = AppDatabase.get(app)
     private val editor = EntryEditor(AppScope, RoomDiaryStore(db), LocalDate.now())
     val state: StateFlow<EditorState> = editor.state
+
+    init {
+        // Once today's report is saved, the evening reminder (if it's showing) has done its job.
+        viewModelScope.launch {
+            state.collect { s ->
+                if (s.status == SaveStatus.Saved && s.date == LocalDate.now() && s.text.isNotBlank()) {
+                    Reminders.clear(getApplication())
+                }
+            }
+        }
+    }
 
     private val swimStore = SwimStore(db)
     val swimPrefs = SwimPrefs(app)

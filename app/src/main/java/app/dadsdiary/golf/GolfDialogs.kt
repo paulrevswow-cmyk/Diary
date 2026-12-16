@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import app.dadsdiary.ui.focusWhenReady
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -60,7 +61,7 @@ fun HandicapDialog(current: Double?, onSave: (Double?) -> Unit, onDismiss: () ->
     var text by rememberSaveable { mutableStateOf(current?.let(Handicap::format) ?: "") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(Unit) { focus.focusWhenReady() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Your handicap") },
@@ -95,7 +96,7 @@ fun HandicapDialog(current: Double?, onSave: (Double?) -> Unit, onDismiss: () ->
 fun AddCourseDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(Unit) { focus.focusWhenReady() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add a course") },
@@ -184,7 +185,7 @@ fun RoundDialog(
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (existing == null) focus.requestFocus() }
+    LaunchedEffect(Unit) { if (existing == null) focus.focusWhenReady() }
 
     val scoreValue = score.trim().toIntOrNull()?.takeIf { it in 18..200 || (course.holes != null && course.holes <= 9 && it in 9..120) }
     val hcpValue = if (hcp.isBlank()) null else Handicap.parse(hcp)

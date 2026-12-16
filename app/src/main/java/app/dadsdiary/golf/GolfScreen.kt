@@ -98,7 +98,9 @@ fun GolfScreen(modifier: Modifier = Modifier, vm: GolfViewModel = viewModel()) {
     val scanAgain = { if (vm.hasPermission()) vm.locate(scanAnyway = true) else ask() }
 
     // Pull the list down to scan again.
-    PullToRefreshBox(isRefreshing = busy, onRefresh = scanAgain, modifier = modifier.fillMaxSize()) {
+    // The pull spinner springs back straight away: the "Finding where you are…" card at the top
+    // already shows the scan's progress, and two spinners at once looked muddled.
+    PullToRefreshBox(isRefreshing = false, onRefresh = { if (!busy) scanAgain() }, modifier = modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item(key = "title") {
             Column(Modifier.fillMaxWidth().padding(top = 12.dp, start = 16.dp, end = 16.dp)) {
@@ -117,6 +119,7 @@ fun GolfScreen(modifier: Modifier = Modifier, vm: GolfViewModel = viewModel()) {
                         selected = filter == f,
                         onClick = { filter = f },
                         shape = SegmentedButtonDefaults.itemShape(i, CourseFilter.entries.size),
+                        icon = {}, // no tick: the gold fill shows the choice, and leaves room for big text
                     ) { Text(f.label, style = MaterialTheme.typography.labelMedium) }
                 }
             }

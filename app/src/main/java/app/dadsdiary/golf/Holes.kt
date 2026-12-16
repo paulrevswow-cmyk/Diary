@@ -16,6 +16,16 @@ object Holes {
         if (text.isNullOrEmpty()) emptyList() else text.split(',').map { it.trim().toIntOrNull()?.takeIf { n -> n > 0 } }
 
     /** Sum when every entry is filled in, otherwise null. */
+    /**
+     * The pars as Dad reads them off a scorecard: nine holes a line, with each line's total when
+     * every par on it is known. "Holes 1–9: 4 4 3 5 4 4 3 4 5 (36)".
+     */
+    fun parLines(pars: List<Int?>): List<String> = pars.chunked(9).mapIndexed { i, nine ->
+        val first = i * 9 + 1
+        val sum = total(nine)?.let { " ($it)" } ?: ""
+        "Holes $first–${first + nine.size - 1}: " + nine.joinToString(" ") { it?.toString() ?: "–" } + sum
+    }
+
     fun total(values: List<Int?>): Int? = if (values.isNotEmpty() && values.all { it != null }) values.sumOf { it!! } else null
 
     /** Resizes to [holes], keeping what's there. */

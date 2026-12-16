@@ -168,6 +168,7 @@ private fun OrderPicker(order: FilesOrder, onChange: (FilesOrder) -> Unit) {
                 selected = order == o,
                 onClick = { onChange(o) },
                 shape = SegmentedButtonDefaults.itemShape(i, FilesOrder.entries.size),
+                icon = {}, // no tick: the gold fill shows the choice, and leaves room for big text
             ) { Text(o.label, style = MaterialTheme.typography.labelLarge) }
         }
     }

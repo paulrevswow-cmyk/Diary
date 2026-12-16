@@ -74,6 +74,7 @@ fun HoleParsScreen(course: GolfCourse, onSave: (List<Int?>) -> Unit, onBack: () 
                                 selected = pars.size == n,
                                 onClick = { pars = Holes.resize(pars, n) },
                                 shape = SegmentedButtonDefaults.itemShape(i, 2),
+                                icon = {}, // no tick: the gold fill shows the choice, and leaves room for big text
                             ) { Text("$n holes") }
                         }
                     }
@@ -95,8 +96,8 @@ fun HoleParsScreen(course: GolfCourse, onSave: (List<Int?>) -> Unit, onBack: () 
                                 selected = pars[i] == p,
                                 onClick = { pars = pars.toMutableList().also { it[i] = if (it[i] == p) null else p } },
                                 shape = SegmentedButtonDefaults.itemShape(j, Holes.PARS.size),
+                                icon = {}, // no tick: the gold fill shows the choice, and leaves room for big text
                                 modifier = Modifier.heightIn(min = 52.dp).semantics { contentDescription = "Hole ${i + 1}, par $p" },
-                                icon = {},
                             ) { Text("$p", style = MaterialTheme.typography.titleMedium) }
                         }
                     }

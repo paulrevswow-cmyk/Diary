@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Phone
@@ -101,14 +102,21 @@ fun CourseScreen(s: CourseSummary, handicap: Double?, vm: GolfViewModel, onBack:
                     if (c.privateClub) {
                         Text("Members only: ring ahead to ask about playing as a visitor.", style = MaterialTheme.typography.bodyMedium)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (c.lat != null && c.lon != null) {
-                            Action("Directions", Icons.Filled.Directions, Modifier.weight(1f)) {
-                                openDirections(context, c.lat, c.lon, c.name)
-                            }
+                    // Directions gets a row of its own: three buttons side by side squeezed its label out.
+                    if (c.lat != null && c.lon != null) {
+                        Button(
+                            onClick = { openDirections(context, c.lat, c.lon, c.name) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        ) {
+                            Icon(Icons.Filled.Directions, contentDescription = null)
+                            Text("  Get directions", style = MaterialTheme.typography.titleMedium)
                         }
-                        c.website?.let { w -> Action("Website", Icons.Filled.Language, Modifier.weight(1f)) { open(context, Intent(Intent.ACTION_VIEW, Uri.parse(w))) } }
-                        c.phone?.let { p -> Action("Ring", Icons.Filled.Phone, Modifier.weight(1f)) { open(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + p.filter { it.isDigit() || it == '+' }))) } }
+                    }
+                    if (c.website != null || c.phone != null) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            c.website?.let { w -> Action("Website", Icons.Filled.Language, Modifier.weight(1f)) { open(context, Intent(Intent.ACTION_VIEW, Uri.parse(w))) } }
+                            c.phone?.let { p -> Action("Ring", Icons.Filled.Phone, Modifier.weight(1f)) { open(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + p.filter { it.isDigit() || it == '+' }))) } }
+                        }
                     }
                 }
             }
@@ -134,10 +142,7 @@ fun CourseScreen(s: CourseSummary, handicap: Double?, vm: GolfViewModel, onBack:
                     c.notes?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                     val pars = c.parList
                     if (pars.any { it != null }) {
-                        Text(
-                            "Hole pars: " + pars.joinToString(" ") { it?.toString() ?: "–" },
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
+                        Holes.parLines(pars).forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
                     }
                     OutlinedButton(onClick = { dialogKey = "details" }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(if (scorecardLine(s) == null) "Fill in from the scorecard" else "Change the details")
@@ -155,17 +160,25 @@ fun CourseScreen(s: CourseSummary, handicap: Double?, vm: GolfViewModel, onBack:
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     RatingPicker(c.myRating) { vm.setMyRating(c.id, it) }
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                            .clickable(enabled = s.rounds.isEmpty(), role = Role.Switch) { vm.setPlayedBefore(c.id, !c.playedBefore) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            if (s.rounds.isEmpty()) "I've played here" else "Played here (rounds logged below)",
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Switch(checked = s.played, onCheckedChange = null, enabled = s.rounds.isEmpty())
+                    if (s.rounds.isEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                .clickable(role = Role.Switch) { vm.setPlayedBefore(c.id, !c.playedBefore) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("I've played here", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            Switch(checked = s.played, onCheckedChange = null)
+                        }
+                    } else {
+                        // With rounds logged it's played for certain: a plain mark, not a switch that can't be moved.
+                        Row(
+                            Modifier.heightIn(min = 48.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Text("Played here: your rounds are below", style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
                 }
             }
@@ -309,7 +322,7 @@ private fun RoundRow(r: GolfRound, v: RoundVerdict?, onClick: () -> Unit) {
             if (v != null) {
                 Text(v.text, style = MaterialTheme.typography.bodyMedium, color = if (v.vsHandicap <= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    "Net ${v.net} after ${v.courseHandicap} strokes" + (r.handicap?.let { " (handicap ${Handicap.format(it)})" } ?: ""),
+                    netText(v.net, v.courseHandicap, r.handicap),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -335,4 +348,15 @@ private fun openDirections(context: Context, lat: Double, lon: Double, name: Str
     } catch (_: ActivityNotFoundException) {
         open(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lon")))
     }
+}
+
+/** "Net 69: 19 shots off for handicap 18.4". A plus handicap adds shots instead. */
+internal fun netText(net: Int, shots: Int, index: Double?): String {
+    val n = kotlin.math.abs(shots)
+    val change = when {
+        shots == 0 -> "no shots off"
+        shots > 0 -> "$n shot${if (n == 1) "" else "s"} off"
+        else -> "$n shot${if (n == 1) "" else "s"} added"
+    }
+    return "Net $net: $change" + (index?.let { " for handicap ${Handicap.format(it)}" } ?: "")
 }

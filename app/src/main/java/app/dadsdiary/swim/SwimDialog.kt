@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import app.dadsdiary.ui.focusWhenReady
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -75,7 +76,7 @@ fun SwimDialog(
 
     val result = SwimInput.parse(amount, unit, pool)
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(Unit) { focus.focusWhenReady() }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -96,6 +97,7 @@ fun SwimDialog(
                             selected = unit == u,
                             onClick = { unit = u; showError = false },
                             shape = SegmentedButtonDefaults.itemShape(i, SwimUnit.entries.size),
+                            icon = {}, // no tick: the gold fill shows the choice, and leaves room for big text
                         ) { Text(if (u == SwimUnit.Metres) "Metres" else "Lengths", style = MaterialTheme.typography.labelLarge) }
                     }
                 }
