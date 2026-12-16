@@ -1,6 +1,7 @@
 package app.dadsdiary.screens
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -78,5 +79,17 @@ class ScreenshotTest {
         shot("4-swimming")
         compose.onNodeWithText("  Log a swim mission").performClick()
         shot("5-swim-dialog")
+    }
+
+    @Test
+    fun filesAndQBranch() {
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.onNodeWithText("Files").performClick()
+        compose.onNodeWithText("Oldest first").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        shot("6-files-oldest-first")
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Q Branch: settings and backup").performClick()
+        shot("7-q-branch")
     }
 }
