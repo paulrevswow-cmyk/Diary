@@ -166,6 +166,10 @@ saying(id PK, text TEXT, position INTEGER, created_at)
 
 ---
 
+### Library versions (December 2026)
+- Compiles for and targets **Android 16 (API 36)**. Compose BOM 2026.06.01, Activity 1.13, Lifecycle 2.10, Room 2.8.
+- **Held back on purpose:** Android Gradle plugin 9 and Kotlin 2.5. Compose BOM 2026.09+ and Lifecycle 2.11's Compose add-ons need Android Gradle plugin 9.1 and Android 17 (API 37), and plugin 9 changes how the build is set up. That is a job of its own, best done with a phone to test on.
+
 ## 6. Importing the starting data
 
 **Chosen approach: convert on a computer, load the file in the app.**

@@ -16,12 +16,12 @@ val screenshots = project.hasProperty("screenshots")
 
 android {
     namespace = "app.dadsdiary"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.dadsdiary"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "0.1.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
