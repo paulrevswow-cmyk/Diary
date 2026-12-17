@@ -11,7 +11,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -62,7 +61,7 @@ fun HandicapDialog(current: Double?, onSave: (Double?) -> Unit, onDismiss: () ->
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.focusWhenReady() }
-    AlertDialog(
+    app.dadsdiary.ui.SpyAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Your handicap") },
         text = {
@@ -97,7 +96,7 @@ fun AddCourseDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.focusWhenReady() }
-    AlertDialog(
+    app.dadsdiary.ui.SpyAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add a course") },
         text = {
@@ -128,7 +127,7 @@ fun DetailsDialog(course: GolfCourse, onSave: (CourseDetails) -> Unit, onDismiss
     var yards by rememberSaveable { mutableStateOf(course.yards?.toString() ?: "") }
     var notes by rememberSaveable { mutableStateOf(course.notes ?: "") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
-    AlertDialog(
+    app.dadsdiary.ui.SpyAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("The scorecard") },
         text = {
@@ -191,7 +190,7 @@ fun RoundDialog(
     val hcpValue = if (hcp.isBlank()) null else Handicap.parse(hcp)
     val preview = scoreValue?.let { Handicap.verdict(it, hcpValue, course.holes, course.par, course.courseRating, course.slope) }
 
-    AlertDialog(
+    app.dadsdiary.ui.SpyAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (existing == null) "Log a round" else "Change this round") },
         text = {

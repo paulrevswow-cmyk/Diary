@@ -39,6 +39,9 @@ object Spy {
     val AlertInk = Color(0xFFB3261E)
 }
 
+/** The app's own text-size setting, for windows (dialogs) that don't inherit the scaled density. */
+val LocalTextScale = staticCompositionLocalOf { 1f }
+
 /** True in bright mode, for the few drawings that pick their own colours. */
 val LocalBright = staticCompositionLocalOf { false }
 
@@ -119,6 +122,7 @@ fun DiaryTheme(textScale: Float = 1f, bright: Boolean = false, content: @Composa
     CompositionLocalProvider(
         LocalDensity provides Density(density.density, density.fontScale * textScale),
         LocalBright provides bright,
+        LocalTextScale provides textScale,
     ) {
         MaterialTheme(colorScheme = if (bright) brightColors else darkColors, typography = typography, content = content)
     }

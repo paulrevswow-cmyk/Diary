@@ -23,6 +23,14 @@ class SwimmingViewModel(app: Application) : AndroidViewModel(app) {
         .map { it.toDaySwims() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    private val _goals = kotlinx.coroutines.flow.MutableStateFlow(prefs.goals)
+    val goals: StateFlow<SwimGoals> = _goals
+
+    fun setGoals(goals: SwimGoals) {
+        prefs.goals = goals
+        _goals.value = goals
+    }
+
     fun today(): LocalDate = LocalDate.now()
 
     fun swimOn(date: LocalDate): DaySwim? = swims.value?.firstOrNull { it.date == date }

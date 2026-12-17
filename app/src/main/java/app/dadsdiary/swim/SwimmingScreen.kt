@@ -67,10 +67,24 @@ fun SwimmingScreen(modifier: Modifier = Modifier, vm: SwimmingViewModel = viewMo
     // Open on the latest year with swims, so the chart isn't empty after a break.
     var year by rememberSaveable { mutableIntStateOf(list.firstOrNull()?.date?.year ?: today.year) }
     var selected by rememberSaveable(mode, year) { mutableStateOf<Int?>(null) }
+    val goals by vm.goals.collectAsStateWithLifecycle()
+    var editingGoals by rememberSaveable { mutableStateOf(false) }
+    if (editingGoals) {
+        GoalsDialog(goals, list, today, onSave = { vm.setGoals(it); editingGoals = false }, onDismiss = { editingGoals = false })
+    }
 
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item(key = "title") { app.dadsdiary.ui.TabHeader("MISSION LOG · TRAINING", "Swim training") }
-        item(key = "totals") { TotalsGrid(SwimStats.totals(list, today)) }
+        val totals = SwimStats.totals(list, today)
+        item(key = "totals") { TotalsGrid(totals) }
+        item(key = "goals") {
+            GoalsCard(
+                goals = goals,
+                progress = SwimGoalMaths.progress(goals, totals, today),
+                streak = SwimGoalMaths.weekStreak(list, goals.week, today),
+                onEdit = { editingGoals = true },
+            )
+        }
 
         item(key = "add") {
             Button(
@@ -157,15 +171,11 @@ private fun StatTile(label: String, value: String, note: String?, modifier: Modi
     app.dadsdiary.ui.SpyCard(modifier) {
         Column(Modifier.padding(14.dp).semantics(mergeDescendants = true) {}) {
             Text(label.uppercase(), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp), color = MaterialTheme.colorScheme.primary, maxLines = 1)
-            // Big serif figures, shrinking a step if a long all-time total won't fit at big text sizes.
-            androidx.compose.foundation.text.BasicText(
+            // Big serif figures; a step smaller for long ones (a million metres and up) so they fit at big text sizes.
+            Text(
                 value,
+                style = if (value.length >= 11) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
                 maxLines = 1,
-                style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface),
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
-                    minFontSize = 16.sp,
-                    maxFontSize = MaterialTheme.typography.headlineSmall.fontSize,
-                ),
             )
             if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -234,14 +244,14 @@ private fun ChartCard(
 /** What the gold bar and the dashed line mean, and the best month or year itself. */
 @Composable
 private fun ChartKey(bars: List<ChartBar>, current: Int?, mode: ChartMode) {
-    val best = bars.withIndex().filter { it.value.metres > 0 }.maxByOrNull { it.value.metres } ?: return
+    val best = bars.filter { it.metres > 0 }.maxByOrNull { it.metres }
     val unit = if (mode == ChartMode.Months) "month" else "year"
-    val lines = buildList {
-        if (current != null && current in bars.indices) add("Strongest bar: this $unit")
-        add("Dashed line: best $unit, ${best.value.fullLabel} (${metres(best.value.metres)})")
-    }
-    lines.forEach {
-        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val text = listOfNotNull(
+        "Strongest bar: this $unit".takeIf { current != null && current in bars.indices },
+        best?.let { "Dashed line: best $unit, ${it.fullLabel} (${metres(it.metres)})" },
+    ).joinToString("\n")
+    if (text.isNotEmpty()) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

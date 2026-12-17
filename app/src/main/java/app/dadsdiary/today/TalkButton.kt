@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -137,7 +136,7 @@ fun TalkControls(
     }
 
     when (dialog) {
-        MicDialog.Explain -> AlertDialog(
+        MicDialog.Explain -> app.dadsdiary.ui.SpyAlertDialog(
             onDismissRequest = { dialog = null },
             title = { Text("Permission to listen in?") },
             text = {
@@ -154,7 +153,7 @@ fun TalkControls(
             },
             dismissButton = { TextButton(onClick = { dialog = null }) { Text("Not now") } },
         )
-        MicDialog.OpenSettings -> AlertDialog(
+        MicDialog.OpenSettings -> app.dadsdiary.ui.SpyAlertDialog(
             onDismissRequest = { dialog = null },
             title = { Text("Listening is switched off") },
             text = {

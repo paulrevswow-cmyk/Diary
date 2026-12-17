@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -232,7 +231,7 @@ fun CardScreen(
         )
     }
     if (confirmScrub) {
-        AlertDialog(
+        app.dadsdiary.ui.SpyAlertDialog(
             onDismissRequest = { confirmScrub = false },
             title = { Text("Scrub this round?") },
             text = { Text("Every hole's score on this card will be removed.", style = MaterialTheme.typography.bodyLarge) },

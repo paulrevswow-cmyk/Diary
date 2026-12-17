@@ -19,7 +19,6 @@ import app.dadsdiary.sos.SosScreen
 import app.dadsdiary.ui.theme.Spy
 import androidx.compose.material.icons.filled.Pool
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -190,7 +189,7 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
     if (showWhatsNew) WhatsNewDialog(onDismiss = vm::whatsNewSeen)
 
     if (confirmReplace) {
-        AlertDialog(
+        app.dadsdiary.ui.SpyAlertDialog(
             onDismissRequest = { confirmReplace = false },
             title = { Text("Replace all the files?") },
             text = {
@@ -238,7 +237,7 @@ private fun FirstRun(onImport: () -> Unit, onStartEmpty: () -> Unit, working: Bo
 
 @Composable
 private fun MessageDialog(title: String, message: String, onDismiss: () -> Unit) {
-    AlertDialog(
+    app.dadsdiary.ui.SpyAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(message, style = MaterialTheme.typography.bodyLarge) },

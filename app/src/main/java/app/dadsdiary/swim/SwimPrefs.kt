@@ -14,4 +14,15 @@ class SwimPrefs(context: Context) {
     var poolMetres: Int
         get() = prefs.getInt("pool", 25)
         set(value) = prefs.edit { putInt("pool", value) }
+
+    /** Swim goals in metres; 0 is stored for "no goal". */
+    var goals: SwimGoals
+        get() = SwimGoals(
+            week = prefs.getInt("goal_week", 0).takeIf { it > 0 },
+            month = prefs.getInt("goal_month", 0).takeIf { it > 0 },
+            year = prefs.getInt("goal_year", 0).takeIf { it > 0 },
+        )
+        set(value) = prefs.edit {
+            putInt("goal_week", value.week ?: 0).putInt("goal_month", value.month ?: 0).putInt("goal_year", value.year ?: 0)
+        }
 }

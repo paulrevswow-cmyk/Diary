@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -107,7 +106,7 @@ fun DailyReminderSettings() {
 
     if (picking) {
         val state = rememberTimePickerState(initialHour = time.hour, initialMinute = time.minute, is24Hour = false)
-        AlertDialog(
+        app.dadsdiary.ui.SpyAlertDialog(
             onDismissRequest = { picking = false },
             title = { Text("Remind me at") },
             text = { TimePicker(state = state) },

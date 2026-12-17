@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -102,7 +101,7 @@ private fun EditSayingDialog(editing: Editing, onSave: (String) -> Unit, onDelet
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     if (confirmDelete) {
-        AlertDialog(
+        app.dadsdiary.ui.SpyAlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Shred this intel?") },
             text = { Text(editing.text, style = MaterialTheme.typography.bodyLarge) },
@@ -112,7 +111,7 @@ private fun EditSayingDialog(editing: Editing, onSave: (String) -> Unit, onDelet
         return
     }
 
-    AlertDialog(
+    app.dadsdiary.ui.SpyAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (editing.id == null) "New intel" else "Change intel") },
         text = {

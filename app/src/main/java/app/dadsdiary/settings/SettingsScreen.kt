@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -166,7 +165,7 @@ fun SettingsScreen(
                 context.startActivity(Intent.createChooser(send, "Send the files with…"))
             } catch (_: ActivityNotFoundException) {}
         }
-        is SettingsEvent.Message -> AlertDialog(
+        is SettingsEvent.Message -> app.dadsdiary.ui.SpyAlertDialog(
             onDismissRequest = vm::eventHandled,
             text = { Text(e.text, style = MaterialTheme.typography.bodyLarge) },
             confirmButton = { TextButton(onClick = vm::eventHandled) { Text("OK") } },

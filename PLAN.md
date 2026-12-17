@@ -171,6 +171,13 @@ saying(id PK, text TEXT, position INTEGER, created_at)
 - Compiles for and targets **Android 16 (API 36)**. Compose BOM 2026.06.01, Activity 1.13, Lifecycle 2.10, Room 2.8.
 - **Held back on purpose:** Android Gradle plugin 9 and Kotlin 2.5. Compose BOM 2026.09+ and Lifecycle 2.11's Compose add-ons need Android Gradle plugin 9.1 and Android 17 (API 37), and plugin 9 changes how the build is set up. That is a job of its own, best done with a phone to test on.
 
+### Swim goals (added after polish)
+- On the Training tab, under the totals: **Set swim goals** for metres each week, month and/or year (an empty box means no goal). The dialog shows what he's done lately (average of the last 12 full weeks or months, and last year's total) to help pick a target.
+- Each goal shows "1,500 of 2,000 m", a gold progress bar, and either "Goal met" or what's left and whether he's on track: "500 m to go · about 300 m behind", measured against an even pace through the week, month or year (rounded to 50 m; under 50 m behind counts as on track).
+- **Weeks running**: "Weekly goal met 3 weeks running" once two or more weeks in a row (Monday to Sunday) are met; this week counts once it's met, so an unfinished week doesn't break the run.
+- Kept in the swim settings on the phone (covered by Android's own backup), not in the backup file. Maths in `SwimGoalMaths`, unit tested.
+- Found on the way: dialogs open in their own window and were ignoring the app's text size; every dialog now goes through `SpyAlertDialog`, which puts it back.
+
 ### Look (added after polish)
 - **Bright mode**: Q Branch → Look: Dark (the original), Bright (ivory paper with deep-gold ink, for sunshine) or Match phone. Plain gold is too pale on ivory, so bright mode uses a darker gold for text and buttons; the status bar icons follow the choice.
 - **One house style**: every tab opens with the gold "MISSION LOG · …" line, a serif title and a short gold rule; section titles get the same rule; every card is the same flat panel with a fine edge (`SpyCard`), so dark and bright match.

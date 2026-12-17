@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -241,7 +240,7 @@ fun CourseScreen(s: CourseSummary, handicap: Double?, vm: GolfViewModel, onBack:
             onDelete = { vm.deleteRound(it); dialogKey = "" },
             onDismiss = { dialogKey = "" },
         )
-        CourseDialog.Delete -> AlertDialog(
+        CourseDialog.Delete -> app.dadsdiary.ui.SpyAlertDialog(
             onDismissRequest = { dialogKey = "" },
             title = { Text("Shred ${c.name}?") },
             text = { Text("The course and all ${s.rounds.size} rounds logged there will be removed.", style = MaterialTheme.typography.bodyLarge) },

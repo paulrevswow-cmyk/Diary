@@ -1,6 +1,8 @@
 package app.dadsdiary.screens
 
 import app.dadsdiary.settings.Look
+import app.dadsdiary.swim.SwimGoals
+import app.dadsdiary.swim.SwimPrefs
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasAnyDescendant
@@ -11,6 +13,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -97,6 +101,7 @@ class ScreenshotTest {
             )
         }
         app.getSharedPreferences("app", 0).edit().putBoolean("set_up_done", true).commit()
+        SwimPrefs(app).goals = SwimGoals(week = 2000, month = 8000, year = 100_000)
         GolfPrefs.get(app).apply {
             lastPlace = Place(53.4808, -2.2426) // central Manchester
             lastPlaceAt = System.currentTimeMillis() - 2 * 3_600_000L
@@ -195,8 +200,17 @@ class ScreenshotTest {
         compose.onNodeWithContentDescription("Back").performClick()
 
         tap("Training")
+        // Back to the top: the list remembers where it was scrolled to on the last pass.
+        compose.waitUntil(10_000) { compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(0)
         waitFor("THIS WEEK")
         shot("$size-08-training")
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Change goals"))
+        shot("$size-08b-training-goals")
+        tap("Change goals")
+        shot("$size-08c-goals-dialog")
+        tap("Cancel")
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("  Log a swim mission"))
         tap("  Log a swim mission")
         shot("$size-09-swim-dialog")
         tap("Cancel")

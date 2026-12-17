@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -81,7 +80,7 @@ fun SwimDialog(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.focusWhenReady() }
 
-    AlertDialog(
+    app.dadsdiary.ui.SpyAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (current == null) "Log a swim mission" else "Change swim mission") },
         text = {
