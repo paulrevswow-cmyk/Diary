@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -184,6 +185,10 @@ fun CourseScreen(s: CourseSummary, handicap: Double?, vm: GolfViewModel, onBack:
                 }
             }
 
+            HoleStats.of(s.rounds, c.parList)?.let { stats ->
+                item(key = "hole-stats") { HoleStatsCard(stats) }
+            }
+
             item(key = "rounds-heading") {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Your rounds", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp).semantics { heading() })
@@ -245,6 +250,55 @@ fun CourseScreen(s: CourseSummary, handicap: Double?, vm: GolfViewModel, onBack:
             dismissButton = { TextButton(onClick = { dialogKey = "" }) { Text("Cancel") } },
         )
         null -> Unit
+    }
+}
+
+@Composable
+private fun HoleStatsCard(stats: HoleStats) {
+    Card("Hole by hole") {
+        val rounds = if (stats.rounds == 1) "your 1 round" else "your ${stats.rounds} rounds"
+        Text("From $rounds scored hole by hole here.", style = MaterialTheme.typography.bodyLarge)
+        stats.hardest?.let { Highlight("Hardest", it) }
+        stats.easiest?.let { Highlight("Easiest", it) }
+        val usePar = stats.holes.any { it.par != null }
+        HoleRow(listOfNotNull("Hole", "Par".takeIf { usePar }, "Avg", "±Par".takeIf { usePar }, "Best"), header = true, description = null)
+        HorizontalDivider()
+        stats.holes.forEach { h ->
+            HoleRow(
+                listOfNotNull(
+                    h.hole.toString(),
+                    (h.par?.toString() ?: "–").takeIf { usePar },
+                    HoleStats.number(h.average),
+                    (h.vsPar?.let(HoleStats::vsParText) ?: "–").takeIf { usePar },
+                    h.best.toString(),
+                ),
+                header = false,
+                description = HoleStats.describe(h) + ". Best ${h.best}.",
+            )
+        }
+    }
+}
+
+@Composable
+private fun Highlight(label: String, h: HoleStat) {
+    Text(
+        "$label is " + HoleStats.describe(h).replaceFirstChar { it.lowercase() },
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+@Composable
+private fun HoleRow(cells: List<String>, header: Boolean, description: String?) {
+    val style = if (header) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyLarge
+    val mod = Modifier.fillMaxWidth().padding(vertical = 2.dp).let { m ->
+        when {
+            description != null -> m.clearAndSetSemantics { contentDescription = description }
+            else -> m.clearAndSetSemantics { }
+        }
+    }
+    Row(mod) {
+        cells.forEach { Text(it, style = style, modifier = Modifier.weight(1f)) }
     }
 }
 

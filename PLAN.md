@@ -110,6 +110,7 @@ large white-on-red "listening" button at 5.6:1.
   - **Saves after every tap**, through one queue so quick taps can't land out of order. An unfinished card is "in progress": tap it to carry on. It doesn't count towards best or average, or get a handicap verdict, until every hole has a score. A card left with nothing on it is thrown away.
   - **Log a total score** still works for rounds where only the total is known.
   - Backup format version 3 carries hole pars and scores; Excel adds "Hole by hole" and "Hole pars" columns.
+  - **Hole-by-hole stats** (added later): once a course has a round scored hole by hole, its page shows a "Hole by hole" card: for every hole, the par, his average, the average against par and his best, plus his hardest and easiest hole (by average against par, or plain average if some pars aren't set; left out when every hole is within half a stroke). Unfinished cards count for the holes they have; total-only rounds can't, so they're left out. Worked out on the fly (`HoleStats`), so nothing new is stored.
 
 ### 4.7 SOS (added after golf)
 - **SOS tab** in alert red, with a pint-glass icon. One tap from anywhere shows the **nearest Joseph Holt pub**:

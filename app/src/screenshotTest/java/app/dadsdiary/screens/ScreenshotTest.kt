@@ -86,6 +86,10 @@ class ScreenshotTest {
                         rounds = listOf(
                             BackupFile.RoundItem("c1", today.minusDays(20).toString(), 92, 18.4),
                             BackupFile.RoundItem("c1", today.minusDays(5).toString(), 88, 18.4, holeScores = pars.map { it + 1 }),
+                            BackupFile.RoundItem(
+                                "c1", today.minusDays(12).toString(), 87, 18.4,
+                                holeScores = pars.mapIndexed { i, p -> p + listOf(0, 1, 2, 0, 1)[i % 5] },
+                            ),
                         ),
                     ),
                 ),
@@ -191,6 +195,8 @@ class ScreenshotTest {
         shot("$size-10-golf")
         tap("Heaton Park Golf Centre")
         shot("$size-11-course")
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Hole by hole"))
+        shot("$size-11b-course-holes")
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Log a total score"))
         shot("$size-12-course-lower")
         compose.onNodeWithContentDescription("Back").performClick()
