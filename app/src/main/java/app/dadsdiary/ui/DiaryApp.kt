@@ -116,7 +116,7 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
                         },
                         // SOS stands out in alert red.
                         colors = if (t == Tab.Sos) {
-                            NavigationBarItemDefaults.colors(unselectedIconColor = Spy.Alert, unselectedTextColor = Spy.Alert, selectedTextColor = Spy.Alert)
+                            NavigationBarItemDefaults.colors(unselectedIconColor = MaterialTheme.colorScheme.error, unselectedTextColor = MaterialTheme.colorScheme.error, selectedTextColor = MaterialTheme.colorScheme.error)
                         } else {
                             NavigationBarItemDefaults.colors()
                         },

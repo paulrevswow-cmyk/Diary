@@ -14,6 +14,13 @@ enum class TextSize(val label: String, val scale: Float) {
     ExtraLarge("Extra large", 1.3f),
 }
 
+/** Dark is the original look; Bright is easier to read in sunshine. */
+enum class Look(val label: String) {
+    Dark("Dark"),
+    Bright("Bright"),
+    Phone("Match phone"),
+}
+
 /** App-wide settings kept between visits. */
 class AppSettings private constructor(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -24,6 +31,14 @@ class AppSettings private constructor(context: Context) {
     fun setTextSize(size: TextSize) {
         prefs.edit { putInt("text_size", size.ordinal) }
         _textSize.value = size
+    }
+
+    private val _look = MutableStateFlow(Look.entries.getOrElse(prefs.getInt("look", 0)) { Look.Dark })
+    val look: StateFlow<Look> = _look.asStateFlow()
+
+    fun setLook(look: Look) {
+        prefs.edit { putInt("look", look.ordinal) }
+        _look.value = look
     }
 
     private val _reminderOn = MutableStateFlow(prefs.getBoolean("reminder_on", false))

@@ -1,5 +1,6 @@
 package app.dadsdiary.sayings
 
+import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,7 +68,7 @@ fun SayingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Sayings
         val list = sayings
         when {
             list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { CircularProgressIndicator(Modifier.padding(24.dp)) }
-            list.isEmpty() -> Text("The dossier is empty.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+            list.isEmpty() -> app.dadsdiary.ui.EmptyState(Icons.Filled.FormatQuote, "The dossier is empty", "Tap Add intel to file Ste P's first saying.")
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
                 itemsIndexed(list, key = { _, s -> s.id }) { i, s -> SayingRow(i + 1, s) { editingId = s.id; editingText = s.text } }
             }

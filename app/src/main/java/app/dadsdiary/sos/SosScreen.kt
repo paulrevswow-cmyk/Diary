@@ -24,12 +24,10 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -73,10 +71,11 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.padding(horizontal = 4.dp)) {
-            Text("SOS · EMERGENCY EXTRACTION", style = MaterialTheme.typography.labelSmall, color = Spy.Alert)
-            Text("Nearest Joseph Holt pub", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-        }
+        app.dadsdiary.ui.TabHeader(
+            "SOS · EMERGENCY EXTRACTION", "Nearest Joseph Holt pub",
+            inset = 4.dp,
+            kickerColor = MaterialTheme.colorScheme.error,
+        )
 
         when (status) {
             SosStatus.Locating -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -121,7 +120,7 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
         val list = nearest
         if (list != null && list.isNotEmpty()) {
             val best = list.first()
-            ElevatedCard(Modifier.fillMaxWidth()) {
+            app.dadsdiary.ui.SpyCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(best.pub.name, style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Serif)
                     Text(Geo.milesText(best.miles), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
@@ -142,7 +141,7 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
             here?.let { h -> Text(checkedText(h), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
             if (list.size > 1) {
-                Text("Other Holts pubs nearby", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() })
+                app.dadsdiary.ui.SectionTitle("Other Holts pubs nearby", Modifier.padding(start = 4.dp, top = 8.dp))
                 HorizontalDivider()
                 list.drop(1).forEach { n ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -190,7 +189,7 @@ private fun checkedText(h: app.dadsdiary.golf.Here): String {
 
 @Composable
 private fun Note(content: @Composable () -> Unit) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    app.dadsdiary.ui.SpyCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
     }
 }

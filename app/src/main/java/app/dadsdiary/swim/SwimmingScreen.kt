@@ -1,5 +1,6 @@
 package app.dadsdiary.swim
 
+import androidx.compose.material.icons.filled.Pool
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.dadsdiary.today.longText
@@ -68,6 +69,7 @@ fun SwimmingScreen(modifier: Modifier = Modifier, vm: SwimmingViewModel = viewMo
     var selected by rememberSaveable(mode, year) { mutableStateOf<Int?>(null) }
 
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item(key = "title") { app.dadsdiary.ui.TabHeader("MISSION LOG · TRAINING", "Swim training") }
         item(key = "totals") { TotalsGrid(SwimStats.totals(list, today)) }
 
         item(key = "add") {
@@ -93,6 +95,8 @@ fun SwimmingScreen(modifier: Modifier = Modifier, vm: SwimmingViewModel = viewMo
                         year = if (delta < 0) years.last { it < year } else years.first { it > year }
                     },
                     bars = bars,
+                    // This month (or this year) stands out.
+                    current = if (mode == ChartMode.Months) (today.monthValue - 1).takeIf { year == today.year } else bars.lastIndex,
                     selected = selected?.takeIf { it in bars.indices },
                     onSelect = { selected = it },
                 )
@@ -100,12 +104,12 @@ fun SwimmingScreen(modifier: Modifier = Modifier, vm: SwimmingViewModel = viewMo
         }
 
         item(key = "list-heading") {
-            Text(
-                if (list.isEmpty()) "No missions logged yet." else "Mission record",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
-            )
-            HorizontalDivider()
+            if (list.isEmpty()) {
+                app.dadsdiary.ui.EmptyState(Icons.Filled.Pool, "No missions logged yet", "Tap Log a swim mission after your next swim, and your totals and chart start here.")
+            } else {
+                app.dadsdiary.ui.SectionTitle("Mission record", Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp))
+                HorizontalDivider()
+            }
         }
         items(list, key = { it.date.toString() }) { swim ->
             Row(
@@ -150,10 +154,19 @@ private fun TotalsGrid(t: SwimTotals) {
 
 @Composable
 private fun StatTile(label: String, value: String, note: String?, modifier: Modifier) {
-    ElevatedCard(modifier) {
+    app.dadsdiary.ui.SpyCard(modifier) {
         Column(Modifier.padding(14.dp).semantics(mergeDescendants = true) {}) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleLarge)
+            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp), color = MaterialTheme.colorScheme.primary, maxLines = 1)
+            // Big serif figures, shrinking a step if a long all-time total won't fit at big text sizes.
+            androidx.compose.foundation.text.BasicText(
+                value,
+                maxLines = 1,
+                style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.onSurface),
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                    minFontSize = 16.sp,
+                    maxFontSize = MaterialTheme.typography.headlineSmall.fontSize,
+                ),
+            )
             if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -168,10 +181,11 @@ private fun ChartCard(
     canGoForward: Boolean,
     onYear: (Int) -> Unit,
     bars: List<ChartBar>,
+    current: Int?,
     selected: Int?,
     onSelect: (Int?) -> Unit,
 ) {
-    ElevatedCard(Modifier.fillMaxWidth().padding(12.dp)) {
+    app.dadsdiary.ui.SpyCard(Modifier.fillMaxWidth().padding(12.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 ChartMode.entries.forEachIndexed { i, m ->
@@ -211,8 +225,23 @@ private fun ChartCard(
             Text(headline, style = MaterialTheme.typography.titleMedium)
             val description = (if (mode == ChartMode.Months) "Metres swum each month in $year: " else "Metres swum each year: ") +
                 bars.joinToString(", ") { "${it.fullLabel} ${"%,d".format(it.metres)}" }
-            SwimChart(bars, selected, onSelect, description)
+            SwimChart(bars, selected, onSelect, description, current = current)
+            ChartKey(bars, current, mode)
         }
+    }
+}
+
+/** What the gold bar and the dashed line mean, and the best month or year itself. */
+@Composable
+private fun ChartKey(bars: List<ChartBar>, current: Int?, mode: ChartMode) {
+    val best = bars.withIndex().filter { it.value.metres > 0 }.maxByOrNull { it.value.metres } ?: return
+    val unit = if (mode == ChartMode.Months) "month" else "year"
+    val lines = buildList {
+        if (current != null && current in bars.indices) add("Strongest bar: this $unit")
+        add("Dashed line: best $unit, ${best.value.fullLabel} (${metres(best.value.metres)})")
+    }
+    lines.forEach {
+        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

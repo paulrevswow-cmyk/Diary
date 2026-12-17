@@ -171,6 +171,15 @@ saying(id PK, text TEXT, position INTEGER, created_at)
 - Compiles for and targets **Android 16 (API 36)**. Compose BOM 2026.06.01, Activity 1.13, Lifecycle 2.10, Room 2.8.
 - **Held back on purpose:** Android Gradle plugin 9 and Kotlin 2.5. Compose BOM 2026.09+ and Lifecycle 2.11's Compose add-ons need Android Gradle plugin 9.1 and Android 17 (API 37), and plugin 9 changes how the build is set up. That is a job of its own, best done with a phone to test on.
 
+### Look (added after polish)
+- **Bright mode**: Q Branch → Look: Dark (the original), Bright (ivory paper with deep-gold ink, for sunshine) or Match phone. Plain gold is too pale on ivory, so bright mode uses a darker gold for text and buttons; the status bar icons follow the choice.
+- **One house style**: every tab opens with the gold "MISSION LOG · …" line, a serif title and a short gold rule; section titles get the same rule; every card is the same flat panel with a fine edge (`SpyCard`), so dark and bright match.
+- **Report as a dossier page**: a "FILE · 16 DEC 2026" strip, a faint gun-barrel watermark while empty, and a gold SECURED stamp once a report is saved. The stamp thumps down when a save finishes, and is simply shown when opening a filed day.
+- **Training**: big serif figures (shrinking to fit at big text sizes), this month's (or year's) bar strongest, and a dashed line at the best month or year, with a one-line key.
+- **Golf list**: his rating as a gold "8/10" badge beside the course name, so the details below get the full width.
+- **Opening titles**: under a second of the gun barrel turning and rushing forward on black; once per start, skipped if the phone's animations are off.
+- **Empty screens** (no files, no search results, no sayings, no swims, no courses): a gold-ringed emblem, a title and what to do.
+
 ## 6. Importing the starting data
 
 **Chosen approach: convert on a computer, load the file in the app.**

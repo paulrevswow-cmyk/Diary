@@ -3,8 +3,10 @@ package app.dadsdiary.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -25,9 +27,22 @@ object Spy {
     val Silver = Color(0xFFB9BCC2)
     val Signal = Color(0xFFC62828)  // "listening" red
     val Alert = Color(0xFFFF8A80)   // errors, readable on black
+
+    // Bright mode, for reading outdoors: ivory paper with deep gold ink. Plain gold is too pale
+    // to read on ivory, so text and buttons use a darker gold; the bright gold stays for fills.
+    val Paper = Color(0xFFF6F2E7)
+    val PaperShade = Color(0xFFEDE6D4)
+    val PaperDeep = Color(0xFFE3DAC3)
+    val Ink = Color(0xFF16171A)
+    val InkSoft = Color(0xFF45474D)
+    val DarkGold = Color(0xFF6B5000)
+    val AlertInk = Color(0xFFB3261E)
 }
 
-private val colors = darkColorScheme(
+/** True in bright mode, for the few drawings that pick their own colours. */
+val LocalBright = staticCompositionLocalOf { false }
+
+private val darkColors = darkColorScheme(
     primary = Spy.Gold,
     onPrimary = Spy.Black,
     primaryContainer = Spy.DeepGold,
@@ -54,12 +69,40 @@ private val colors = darkColorScheme(
     onError = Spy.Black,
 )
 
+private val brightColors = lightColorScheme(
+    primary = Spy.DarkGold,
+    onPrimary = Color(0xFFFFF8E6),
+    primaryContainer = Spy.PaleGold,
+    onPrimaryContainer = Color(0xFF2A2000),
+    secondary = Spy.DarkGold,
+    onSecondary = Color(0xFFFFF8E6),
+    secondaryContainer = Spy.PaleGold,
+    onSecondaryContainer = Color(0xFF2A2000),
+    tertiary = Spy.InkSoft,
+    background = Spy.Paper,
+    onBackground = Spy.Ink,
+    surface = Spy.Paper,
+    onSurface = Spy.Ink,
+    surfaceVariant = Spy.PaperDeep,
+    onSurfaceVariant = Spy.InkSoft,
+    surfaceContainerLowest = Color(0xFFFFFDF8),
+    surfaceContainerLow = Color(0xFFF1EBDD),
+    surfaceContainer = Spy.PaperShade,
+    surfaceContainerHigh = Spy.PaperDeep,
+    surfaceContainerHighest = Color(0xFFD9CFB5),
+    outline = Color(0xFF6F737A),
+    outlineVariant = Color(0xFFCFC6B0),
+    error = Spy.AlertInk,
+    onError = Color.White,
+)
+
 // A size or two larger than Material's defaults, for easy reading; headings in a dressy serif.
 // These are sp, so the phone's own font-size setting still scales them further.
 private val base = Typography()
 private val serif = FontFamily.Serif
 private val typography = Typography(
     headlineMedium = base.headlineMedium.copy(fontSize = 32.sp, lineHeight = 40.sp, fontFamily = serif, fontWeight = FontWeight.SemiBold),
+    headlineSmall = base.headlineSmall.copy(fontSize = 28.sp, lineHeight = 34.sp, fontFamily = serif, fontWeight = FontWeight.SemiBold),
     titleLarge = base.titleLarge.copy(fontSize = 26.sp, lineHeight = 32.sp, fontFamily = serif, fontWeight = FontWeight.SemiBold),
     titleMedium = base.titleMedium.copy(fontSize = 22.sp, lineHeight = 28.sp),
     bodyLarge = base.bodyLarge.copy(fontSize = 20.sp, lineHeight = 30.sp),
@@ -71,9 +114,12 @@ private val typography = Typography(
 
 /** [textScale] is the app's own text-size setting, on top of the phone's font size. */
 @Composable
-fun DiaryTheme(textScale: Float = 1f, content: @Composable () -> Unit) {
+fun DiaryTheme(textScale: Float = 1f, bright: Boolean = false, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * textScale)) {
-        MaterialTheme(colorScheme = colors, typography = typography, content = content)
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale * textScale),
+        LocalBright provides bright,
+    ) {
+        MaterialTheme(colorScheme = if (bright) brightColors else darkColors, typography = typography, content = content)
     }
 }

@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -191,7 +190,7 @@ fun CourseScreen(s: CourseSummary, handicap: Double?, vm: GolfViewModel, onBack:
 
             item(key = "rounds-heading") {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Your rounds", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp).semantics { heading() })
+                    app.dadsdiary.ui.SectionTitle("Your rounds", Modifier.padding(start = 4.dp))
                     if (s.rounds.isNotEmpty()) {
                         val avg = s.averageScore?.let { " · Average %.1f".format(it) } ?: ""
                         Text(playedLine(s) + avg, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 4.dp))
@@ -304,9 +303,9 @@ private fun HoleRow(cells: List<String>, header: Boolean, description: String?) 
 
 @Composable
 private fun Card(title: String, content: @Composable () -> Unit) {
-    ElevatedCard(Modifier.fillMaxWidth().padding(12.dp)) {
+    app.dadsdiary.ui.SpyCard(Modifier.fillMaxWidth().padding(12.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            app.dadsdiary.ui.SectionTitle(title)
             content()
         }
     }

@@ -1,5 +1,7 @@
 package app.dadsdiary.diary
 
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.FolderOpen
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -31,7 +33,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -92,7 +93,8 @@ fun DiaryScreen(
     val order by vm.order.collectAsStateWithLifecycle()
 
     Column(modifier.fillMaxSize()) {
-        SearchBar(query = query, onQueryChange = vm::setQuery, onOpenSayings = onOpenSayings, onOpenSettings = onOpenSettings)
+        app.dadsdiary.ui.TabHeader("MISSION LOG · THE FILES", "Your files", action = { FilesMenu(onOpenSayings, onOpenSettings) })
+        SearchBar(query = query, onQueryChange = vm::setQuery)
         OrderPicker(order, vm::setOrder)
         when (val r = results) {
             // key(order): a new order starts again from the top of the list.
@@ -104,10 +106,9 @@ fun DiaryScreen(
 }
 
 @Composable
-private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onOpenSayings: () -> Unit, onOpenSettings: () -> Unit) {
+private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
-    var menuOpen by remember { mutableStateOf(false) }
 
     // Speak a search using the phone's own speech screen (needs no permission).
     val speak = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -120,7 +121,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onOpenSayi
     }
     val canSpeak = remember { speechIntent.resolveActivity(context.packageManager) != null }
 
-    Row(Modifier.fillMaxWidth().padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,
@@ -144,6 +145,13 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onOpenSayi
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         )
+    }
+}
+
+/** The Ste P dossier and Q Branch, from the ⋮ at the top of the Files tab. */
+@Composable
+private fun FilesMenu(onOpenSayings: () -> Unit, onOpenSettings: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
         Box {
             IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More options") }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -157,7 +165,6 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onOpenSayi
                 )
             }
         }
-    }
 }
 
 /** Newest first or oldest first: applies to the list and to search results. */
@@ -180,7 +187,7 @@ private fun OrderPicker(order: FilesOrder, onChange: (FilesOrder) -> Unit) {
 @Composable
 private fun BrowseList(list: BrowseList, onOpenEntry: (LocalDate) -> Unit) {
     if (list.rows.isEmpty()) {
-        Message("No files yet. File a report on the Report tab.")
+        app.dadsdiary.ui.EmptyState(Icons.Filled.FolderOpen, "No files yet", "File a report on the Report tab and it will appear here.")
         return
     }
     val listState = rememberLazyListState()
@@ -239,7 +246,7 @@ private fun BrowseList(list: BrowseList, onOpenEntry: (LocalDate) -> Unit) {
 
 @Composable
 private fun OnThisDayCard(entries: List<EntryPreview>, onOpenEntry: (LocalDate) -> Unit) {
-    ElevatedCard(Modifier.fillMaxWidth().padding(12.dp)) {
+    app.dadsdiary.ui.SpyCard(Modifier.fillMaxWidth().padding(12.dp)) {
         Text(
             "From the archives: on this day",
             style = MaterialTheme.typography.titleMedium,
@@ -295,7 +302,7 @@ private fun SearchResultsList(found: SearchResults.Found, onOpenEntry: (LocalDat
     val n = found.hits.size
     val what = found.words.joinToString(" ")
     if (n == 0) {
-        Message("No files found for “$what”. Try fewer words or a different spelling.")
+        app.dadsdiary.ui.EmptyState(Icons.Filled.SearchOff, "Nothing found", "No files mention “$what”. Try fewer words or a different spelling.")
         return
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -324,7 +331,3 @@ private fun Loading() {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.TopCenter) { CircularProgressIndicator() }
 }
 
-@Composable
-private fun Message(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(24.dp))
-}

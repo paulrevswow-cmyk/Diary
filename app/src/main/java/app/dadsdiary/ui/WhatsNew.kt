@@ -17,14 +17,14 @@ import androidx.compose.ui.unit.dp
  * anyone having to tell him. To announce more, add to [ITEMS] and raise [VERSION] by one.
  */
 object WhatsNew {
-    const val VERSION = 2
+    const val VERSION = 3
 
     val ITEMS = listOf(
-        "An evening reminder if today's report isn't filed. Turn it on in Q Branch.",
-        "Files: month buttons under the years, and Newest first or Oldest first.",
-        "The field guide is in Q Branch. Tap Bigger to read it more easily.",
-        "Golf lists courses within 20 miles: pull the list down to scan again. Each course has a big Get directions button.",
-        "Scored a course hole by hole? Its page now shows your average on every hole, and your hardest and easiest.",
+        "A smarter look: every page has the same Mission Log heading, and the cards match.",
+        "Too dark outdoors? Q Branch, then Look, then Bright: ivory and gold, easy to read in sunshine.",
+        "Your report is a page from a dossier, stamped SECURED once it's saved.",
+        "Training: this month's bar is strongest, with a dashed line at your best month.",
+        "Golf: each course you've scored hole by hole shows your average on every hole, and your hardest and easiest.",
     )
 
     /** Only after an update: a new install has nothing to compare with. */

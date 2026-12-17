@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -155,7 +154,7 @@ fun CardScreen(
     Column(modifier.fillMaxSize()) {
         ScreenHeader(course.name, back)
         // The running total stays in view while scrolling through the holes.
-        ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        app.dadsdiary.ui.SpyCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             Column(
                 Modifier.padding(12.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                 verticalArrangement = Arrangement.spacedBy(2.dp),

@@ -11,6 +11,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.dadsdiary.reminder.Reminders
 import app.dadsdiary.settings.AppSettings
+import app.dadsdiary.settings.Look
+import app.dadsdiary.ui.OpeningTitles
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import app.dadsdiary.ui.DiaryApp
 import app.dadsdiary.ui.theme.DiaryTheme
 
@@ -20,19 +24,31 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Always light icons on the dark theme, whatever the phone's own dark-mode setting.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
+        systemBars(bright = false)
         val settings = AppSettings.get(this)
         if (savedInstanceState == null) takeReminderTap(intent)
         // Puts the reminder back if Android has dropped it (for example after "Force stop").
         Reminders.schedule(this)
         setContent {
             val textSize by settings.textSize.collectAsStateWithLifecycle()
-            DiaryTheme(textScale = textSize.scale) { DiaryApp(openReport = openReport.intValue) }
+            val look by settings.look.collectAsStateWithLifecycle()
+            val bright = when (look) {
+                Look.Dark -> false
+                Look.Bright -> true
+                Look.Phone -> !isSystemInDarkTheme()
+            }
+            LaunchedEffect(bright) { systemBars(bright) }
+            DiaryTheme(textScale = textSize.scale, bright = bright) {
+                OpeningTitles { DiaryApp(openReport = openReport.intValue) }
+            }
         }
+    }
+
+    /** Status and navigation bar icons that show up on the app's own background, whatever the phone's setting. */
+    private fun systemBars(bright: Boolean) {
+        val clear = android.graphics.Color.TRANSPARENT
+        val style = if (bright) SystemBarStyle.light(clear, clear) else SystemBarStyle.dark(clear)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     override fun onNewIntent(intent: Intent) {

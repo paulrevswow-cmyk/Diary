@@ -1,5 +1,6 @@
 package app.dadsdiary.screens
 
+import app.dadsdiary.settings.Look
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasAnyDescendant
@@ -151,12 +152,22 @@ class ScreenshotTest {
             compose.runOnUiThread { AppSettings.get(app).setTextSize(size) }
             walk(size.name.lowercase())
         }
+        // Bright mode, at normal text size.
+        compose.runOnUiThread {
+            AppSettings.get(app).setTextSize(TextSize.Normal)
+            AppSettings.get(app).setLook(Look.Bright)
+        }
+        walk("bright")
         java.io.File("build/screenshots/a11y.txt").writeText(problems.joinToString("\n", postfix = "\n"))
     }
 
     private fun walk(size: String) {
         tap("Report")
         shot("$size-01-report")
+        compose.onNodeWithContentDescription("Previous day").performClick()
+        waitFor("Up early")
+        shot("$size-01b-report-filed")
+        tap("Today's report")
 
         tap("Files")
         compose.mainClock.advanceTimeBy(1_000)
@@ -184,7 +195,7 @@ class ScreenshotTest {
         compose.onNodeWithContentDescription("Back").performClick()
 
         tap("Training")
-        waitFor("This week")
+        waitFor("THIS WEEK")
         shot("$size-08-training")
         tap("  Log a swim mission")
         shot("$size-09-swim-dialog")

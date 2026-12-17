@@ -1,5 +1,14 @@
 package app.dadsdiary.golf
 
+import androidx.compose.material.icons.filled.GolfCourse
+import androidx.compose.ui.semantics.contentDescription
+
+import androidx.compose.ui.semantics.clearAndSetSemantics
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+
+import androidx.compose.material3.Surface
+
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -26,11 +35,9 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.animation.AnimatedContent
@@ -110,9 +117,8 @@ fun GolfScreen(modifier: Modifier = Modifier, vm: GolfViewModel = viewModel()) {
     PullToRefreshBox(isRefreshing = false, onRefresh = { if (!busy) scanAgain() }, modifier = modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item(key = "title") {
-            Column(Modifier.fillMaxWidth().padding(top = 12.dp, start = 16.dp, end = 16.dp)) {
-                Text("MISSION LOG · THE LINKS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                Text("Golf courses", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            app.dadsdiary.ui.TabHeader("MISSION LOG · THE LINKS", "Golf courses")
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp)) {
                 Text(whereText(here), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Pull down to scan again.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -134,15 +140,14 @@ fun GolfScreen(modifier: Modifier = Modifier, vm: GolfViewModel = viewModel()) {
         }
         if (shown.isEmpty()) {
             item(key = "empty") {
-                Text(
-                    when {
-                        filter == CourseFilter.Played -> "No courses marked as played yet. Open a course and log a round, or tick \"I've played here\"."
-                        list.isEmpty() -> "No courses found yet."
-                        else -> "No courses to show."
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(16.dp),
-                )
+                when {
+                    filter == CourseFilter.Played -> app.dadsdiary.ui.EmptyState(
+                        Icons.Filled.GolfCourse, "No courses played yet",
+                        "Open a course and log a round, or tick \"I've played here\".",
+                    )
+                    list.isEmpty() -> app.dadsdiary.ui.EmptyState(Icons.Filled.GolfCourse, "No courses found yet", "Once the phone knows where you are, courses nearby appear here.")
+                    else -> app.dadsdiary.ui.EmptyState(Icons.Filled.GolfCourse, "No courses to show", "Try All nearby to see every course.")
+                }
             }
         }
         items(shown, key = { it.course.id }) { s -> CourseRow(s, handicap) { openId = s.course.id } }
@@ -195,7 +200,7 @@ private fun whereText(here: Here?): String = when {
 
 @Composable
 private fun HandicapCard(handicap: Double?, onChange: () -> Unit) {
-    ElevatedCard(Modifier.fillMaxWidth().padding(12.dp)) {
+    app.dadsdiary.ui.SpyCard(Modifier.fillMaxWidth().padding(12.dp)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                 Text("Your handicap", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -274,7 +279,7 @@ private fun StatusCard(
 
 @Composable
 private fun Note(content: @Composable () -> Unit) {
-    OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+    app.dadsdiary.ui.SpyCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
     }
 }
@@ -290,39 +295,54 @@ fun scorecardLine(s: CourseSummary): String? = listOfNotNull(
 @Composable
 private fun CourseRow(s: CourseSummary, handicap: Double?, onClick: () -> Unit) {
     val c = s.course
-    ElevatedCard(
+    app.dadsdiary.ui.SpyCard(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)
             .clickable(onClickLabel = "Open this course", onClick = onClick),
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(c.name, style = MaterialTheme.typography.titleMedium)
-                val where = listOfNotNull(s.miles?.let(Geo::milesText), c.town, if (c.privateClub) "Members only" else null)
-                if (where.isNotEmpty()) Text(where.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    scorecardLine(s) ?: "Scorecard not filled in",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (s.played) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                        Text(playedLine(s), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                    }
-                    GolfStats.bestVerdict(s, handicap)?.let { v ->
-                        Text("Best round: ${v.text}", style = MaterialTheme.typography.bodyMedium)
-                    }
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            // Name with his rating as a gold badge beside it; the details get the full width below.
+            Row(verticalAlignment = Alignment.Top) {
+                Text(c.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                c.myRating?.let { RatingBadge(it) }
+            }
+            val where = listOfNotNull(s.miles?.let(Geo::milesText), c.town, if (c.privateClub) "Members only" else null)
+            if (where.isNotEmpty()) Text(where.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                scorecardLine(s) ?: "Scorecard not filled in",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (s.played) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    val n = s.rounds.size
+                    Text(
+                        if (n > 0) "Played · $n round${if (n == 1) "" else "s"}" else "Played",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                s.bestScore?.let { best ->
+                    val verdict = GolfStats.bestVerdict(s, handicap)?.let { ": ${it.text}" } ?: ""
+                    Text("Best score $best$verdict", style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            c.myRating?.let { r ->
-                Column(
-                    Modifier.padding(start = 10.dp).semantics(mergeDescendants = true) {},
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text("$r", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-                    Text("out of 10", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-                }
-            }
+        }
+    }
+}
+
+/** His score for the course out of 10, as a gold "8/10" badge. */
+@Composable
+private fun RatingBadge(rating: Int) {
+    Surface(
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.padding(start = 10.dp).clearAndSetSemantics { contentDescription = "You rate it $rating out of 10" },
+    ) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.Bottom) {
+            Text("$rating", style = MaterialTheme.typography.titleLarge)
+            Text("/10", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 1.dp, bottom = 3.dp))
         }
     }
 }

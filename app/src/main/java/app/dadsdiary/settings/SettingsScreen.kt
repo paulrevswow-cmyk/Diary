@@ -101,6 +101,22 @@ fun SettingsScreen(
             Text("Up early / Work till 11 / Swim, 40 lengths", style = MaterialTheme.typography.bodyLarge)
 
             HorizontalDivider()
+            Section("Look")
+            val look by vm.settings.look.collectAsStateWithLifecycle()
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                app.dadsdiary.settings.Look.entries.forEachIndexed { i, l ->
+                    SegmentedButton(
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        selected = look == l,
+                        onClick = { vm.settings.setLook(l) },
+                        shape = SegmentedButtonDefaults.itemShape(i, app.dadsdiary.settings.Look.entries.size),
+                        icon = {},
+                    ) { Text(l.label, style = MaterialTheme.typography.labelMedium) }
+                }
+            }
+            Text("Bright is easier to read outdoors in sunshine.", style = MaterialTheme.typography.bodyMedium)
+
+            HorizontalDivider()
             Section("Training")
             PoolLength(vm)
 
@@ -161,7 +177,7 @@ fun SettingsScreen(
 
 @Composable
 private fun Section(title: String) {
-    Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
+    app.dadsdiary.ui.SectionTitle(title)
 }
 
 @Composable

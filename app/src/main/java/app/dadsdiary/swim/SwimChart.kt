@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -34,7 +35,11 @@ fun SwimChart(
     onSelect: (Int?) -> Unit,
     description: String,
     modifier: Modifier = Modifier,
+    /** This month or year: drawn brighter than the rest. */
+    current: Int? = null,
 ) {
+    val bestColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val best = bars.indices.filter { bars[it].metres > 0 }.maxByOrNull { bars[it].metres }
     val measurer = rememberTextMeasurer()
     val barColor = MaterialTheme.colorScheme.primary
     val gridColor = MaterialTheme.colorScheme.outlineVariant
@@ -78,7 +83,13 @@ fun SwimChart(
             val cx = left + slot * i + slot / 2f
             if (bar.metres > 0) {
                 val h = plotHeight * (bar.metres / top)
-                val alpha = if (selected == null || selected == i) 1f else 0.35f
+                // The current bar is full gold; the others a little softer so it stands out.
+                // A tapped bar takes over: it's full, the rest fade right back.
+                val alpha = when {
+                    selected != null -> if (selected == i) 1f else 0.35f
+                    current == null || current == i -> 1f
+                    else -> 0.7f
+                }
                 val path = Path().apply {
                     addRoundRect(
                         RoundRect(
@@ -92,6 +103,14 @@ fun SwimChart(
             }
             val text = measurer.measure(if (longFits) bar.label else bar.shortLabel, axisText)
             drawText(text, topLeft = Offset(cx - text.size.width / 2f, plotBottom + 4.dp.toPx()))
+        }
+        // The best bar's height, as a dashed line right across: is this month near it?
+        if (best != null) {
+            val y = plotBottom - plotHeight * (bars[best].metres / top)
+            drawLine(
+                bestColor, Offset(left, y), Offset(size.width, y), strokeWidth = 1.5.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+            )
         }
         // Baseline.
         drawLine(baselineColor, Offset(left, plotBottom), Offset(size.width, plotBottom), strokeWidth = 1.dp.toPx())

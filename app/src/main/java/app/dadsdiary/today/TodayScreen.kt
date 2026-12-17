@@ -54,7 +54,6 @@ import app.dadsdiary.ui.PickDateDialog
 import app.dadsdiary.swim.SwimDialog
 import app.dadsdiary.swim.describe
 import androidx.compose.material.icons.filled.Pool
-import androidx.compose.material3.OutlinedCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -104,20 +103,15 @@ fun TodayScreen(
             }
         }
         Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = state.text,
-            onValueChange = vm::onTextChange,
+        ReportSheet(
+            date = state.date,
+            text = state.text,
+            onTextChange = vm::onTextChange,
             // Read-only while listening so speech and typing can't tread on each other.
             readOnly = state.loading || dictation.listening,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            textStyle = MaterialTheme.typography.bodyLarge,
-            placeholder = {
-                Text(
-                    if (state.loading) "" else "No report filed for this day. Tap Report in below to talk, or tap here to type.",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            },
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = true),
+            loading = state.loading,
+            status = state.status,
+            modifier = Modifier.weight(1f),
         )
         SaveIndicator(state.status, Modifier.align(Alignment.End).padding(top = 6.dp))
         SwimRow(
@@ -215,7 +209,7 @@ private fun SaveIndicator(status: SaveStatus, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SwimRow(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+    app.dadsdiary.ui.SpyCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
