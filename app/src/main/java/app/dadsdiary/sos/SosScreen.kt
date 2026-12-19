@@ -1,5 +1,6 @@
 package app.dadsdiary.sos
 
+import androidx.compose.material.icons.filled.Verified
 import androidx.core.net.toUri
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -67,6 +68,14 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
 
     LaunchedEffect(Unit) { if (vm.hasPermission()) vm.locate() else vm.permissionDenied() }
 
+    var showPassport by rememberSaveable { mutableStateOf(false) }
+    if (showPassport) {
+        PassportScreen(vm, onBack = { showPassport = false }, modifier = modifier)
+        return
+    }
+    val visits by vm.visits.collectAsStateWithLifecycle()
+    val pubs by vm.allPubs.collectAsStateWithLifecycle()
+
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -126,6 +135,25 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
                     Text(Geo.milesText(best.miles), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
                     Text("as the crow flies", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(best.pub.address, style = MaterialTheme.typography.bodyLarge)
+                    // Standing in the pub? One tap stamps the passport.
+                    if (best.miles <= Passport.AT_THE_PUB_MILES) {
+                        val visit = visits.firstOrNull { it.pubKey == best.pub.key }
+                        if (visit == null) {
+                            Button(onClick = { vm.stamp(best.pub) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                                Icon(Icons.Filled.Verified, contentDescription = null)
+                                Text("  I'm here: stamp my passport")
+                            }
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Filled.Verified, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Text(
+                                    "In your passport since ${java.time.LocalDate.parse(visit.date).longText()}",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
                     Button(onClick = { directions(context, best.pub) }, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                         Icon(Icons.Filled.Directions, contentDescription = null, modifier = Modifier.size(30.dp))
                         Text("  Get directions", style = MaterialTheme.typography.titleLarge)
@@ -158,6 +186,8 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
             }
         }
 
+        PassportCard(stamped = Passport.stamped(pubs.orEmpty(), visits).size, of = pubs?.size ?: 0) { showPassport = true }
+
         if (status != SosStatus.NeedPermission) {
             OutlinedButton(
                 onClick = vm::locate,
@@ -184,6 +214,27 @@ private fun checkedText(h: app.dadsdiary.golf.Here): String {
         "Location checked at " + at.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("H:mm")) + "."
     } else {
         "Measured from where you were on " + at.toLocalDate().longText() + "."
+    }
+}
+
+/** The way into the pub passport, with the tally so far. */
+@Composable
+private fun PassportCard(stamped: Int, of: Int, onOpen: () -> Unit) {
+    app.dadsdiary.ui.SpyCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("PUB PASSPORT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            Text(
+                when {
+                    stamped == 0 -> "Collect a gold stamp for every Holts pub you visit."
+                    of > 0 -> "$stamped of $of Holts pubs stamped"
+                    else -> "$stamped Holts pubs stamped"
+                },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text("Open your pub passport")
+            }
+        }
     }
 }
 

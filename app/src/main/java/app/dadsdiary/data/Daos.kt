@@ -2,6 +2,7 @@ package app.dadsdiary.data
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +32,10 @@ interface DiaryDao {
 
     @Query("SELECT * FROM diary_entry ORDER BY date")
     suspend fun all(): List<DiaryEntry>
+
+    /** Just the dates with a report, oldest first (for the medals). */
+    @Query("SELECT date FROM diary_entry ORDER BY date")
+    fun observeDates(): Flow<List<String>>
 
     /** Every entry, newest first, with just the start of its text for the list. */
     @Query("SELECT date, substr(text, 1, 200) AS preview FROM diary_entry ORDER BY date DESC")
@@ -174,4 +179,26 @@ interface GolfDao {
 
     @Query("DELETE FROM golf_round")
     suspend fun deleteAllRounds()
+}
+
+@Dao
+interface PubVisitDao {
+    @Query("SELECT * FROM pub_visit ORDER BY date, id")
+    fun observeAll(): Flow<List<PubVisit>>
+
+    @Query("SELECT * FROM pub_visit ORDER BY date, id")
+    suspend fun all(): List<PubVisit>
+
+    /** A second stamp for the same pub is ignored: the first visit's date stays. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(visit: PubVisit): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(visits: List<PubVisit>)
+
+    @Query("DELETE FROM pub_visit WHERE pub_key = :key")
+    suspend fun delete(key: String)
+
+    @Query("DELETE FROM pub_visit")
+    suspend fun deleteAll()
 }

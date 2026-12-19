@@ -52,7 +52,16 @@ object DiaryWorkbook {
             widths = listOf(100.0),
             wrapColumns = setOf(0),
         )
-        return listOf(diary, exercise, sayings) + golf(data.golf)
+        // The pub passport, once there's a stamp in it.
+        val pubs = data.pubs.orEmpty().sortedBy { it.date }.takeIf { it.isNotEmpty() }?.let { visits ->
+            Sheet(
+                name = "Pub passport",
+                rows = listOf(listOf(Cell.Text("First visit"), Cell.Text("Holts pub"))) +
+                    visits.map { listOf(Cell.Date(LocalDate.parse(it.date)), Cell.Text(it.name)) },
+                widths = listOf(12.0, 40.0),
+            )
+        }
+        return listOf(diary, exercise, sayings) + golf(data.golf) + listOfNotNull(pubs)
     }
 
     private fun num(n: Number?): Cell = when (n) {

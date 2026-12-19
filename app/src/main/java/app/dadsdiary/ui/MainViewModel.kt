@@ -9,6 +9,10 @@ import app.dadsdiary.data.AppDatabase
 import app.dadsdiary.data.BackupFile
 import app.dadsdiary.data.replaceAllWith
 import app.dadsdiary.golf.GolfPrefs
+import app.dadsdiary.medals.Medal
+import app.dadsdiary.medals.Medals
+import app.dadsdiary.medals.earnedMedals
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,6 +68,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     ) { d, s, m, y -> Counts(d, s, m, y) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Commendations earned, by id, with the day each was earned (null if that can't be told). */
+    val medals: StateFlow<Map<String, LocalDate?>?> = earnedMedals(app)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val seenMedals = MutableStateFlow(prefs.getStringSet(KEY_MEDALS_SEEN, emptySet())!!.toSet())
+
+    /** Medals earned since Dad was last told, to announce. */
+    val newMedals: StateFlow<List<Medal>> = combine(medals, seenMedals) { earned, seen ->
+        earned.orEmpty().keys.let { ids -> Medals.ALL.filter { it.id in ids && it.id !in seen } }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun medalsSeen() {
+        val all = seenMedals.value + medals.value.orEmpty().keys
+        prefs.edit { putStringSet(KEY_MEDALS_SEEN, all) }
+        seenMedals.value = all
+    }
+
     private val _importState = MutableStateFlow<ImportState>(ImportState.Idle)
     val importState: StateFlow<ImportState> = _importState.asStateFlow()
 
@@ -101,5 +122,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val KEY_SET_UP = "set_up_done"
         const val KEY_WHATS_NEW = "whats_new_seen"
+        const val KEY_MEDALS_SEEN = "medals_seen"
     }
 }

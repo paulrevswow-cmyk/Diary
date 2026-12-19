@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -72,6 +73,10 @@ class ScreenshotTest {
                         val d = today.minusDays(i * 4 + 2)
                         BackupFile.SwimItem(d.toString(), (20 + (i % 40).toInt()) * 25, 20 + (i % 40).toInt(), 25)
                     },
+                    pubs = listOf("old-monkey", "ape-and-apple", "abbey", "bay-horse", "bird-in-hand", "atherton-arms", "ashley-brook")
+                        .mapIndexed { i, key ->
+                            BackupFile.PubVisitItem(key, key.replace('-', ' '), today.minusDays(40L - i * 5).toString())
+                        },
                     sayings = listOf(
                         BackupFile.SayingItem("Close the car door before you drive off"),
                         BackupFile.SayingItem("Never trust a man with two first names"),
@@ -153,6 +158,10 @@ class ScreenshotTest {
     @Test
     fun everyScreenAtEachTextSize() {
         compose.mainClock.advanceTimeBy(2_000)
+        // The medals the test files earn are announced first; once seen, they stay out of the way.
+        waitFor("Carry on")
+        shot("normal-00-medals-awarded")
+        tap("Carry on")
         TextSize.entries.forEach { size ->
             compose.runOnUiThread { AppSettings.get(app).setTextSize(size) }
             walk(size.name.lowercase())
@@ -193,6 +202,14 @@ class ScreenshotTest {
         compose.onNodeWithContentDescription("Back").performClick()
 
         compose.onNodeWithContentDescription("More options").performClick()
+        tap("Commendations: your medals")
+        waitFor("MEDALS EARNED")
+        shot("$size-05b-medals")
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Holts pubs"))
+        shot("$size-05c-medals-lower")
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        compose.onNodeWithContentDescription("More options").performClick()
         tap("Q Branch: settings and backup")
         shot("$size-06-q-branch")
         scrollTo("Text size", "Safeguarding the files")
@@ -210,6 +227,14 @@ class ScreenshotTest {
         tap("Change goals")
         shot("$size-08c-goals-dialog")
         tap("Cancel")
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Show the route"))
+        tap("Show the route")
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("THE LONG SWIM"))
+        shot("$size-08d-journey")
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("You are here", substring = true))
+        shot("$size-08e-journey-route")
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Hide the route"))
+        tap("Hide the route")
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("  Log a swim mission"))
         tap("  Log a swim mission")
         shot("$size-09-swim-dialog")
@@ -229,5 +254,11 @@ class ScreenshotTest {
         tap("SOS")
         waitFor("Old Monkey")
         shot("$size-13-sos")
+        compose.onNodeWithText("Open your pub passport").performScrollTo()
+        shot("$size-13b-sos-lower")
+        tap("Open your pub passport")
+        waitFor("HOLTS PUBS VISITED")
+        shot("$size-14-passport")
+        compose.onNodeWithContentDescription("Back").performClick()
     }
 }

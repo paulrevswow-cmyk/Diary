@@ -132,7 +132,11 @@ fun CardScreen(
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var confirmScrub by rememberSaveable { mutableStateOf(false) }
 
+    var cheer by remember { mutableStateOf<Celebration?>(null) }
+    var cheerSeq by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+
     fun set(i: Int, value: Int?) {
+        Celebration.of(scores[i], value, pars.getOrNull(i))?.let { cheer = it; cheerSeq++ }
         scores = scores.toMutableList().also { it[i] = value }
         vm.saveCard(current, scores)
     }
@@ -150,7 +154,8 @@ fun CardScreen(
         null
     }
 
-    Column(modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.Box(modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
         ScreenHeader(course.name, back)
         // The running total stays in view while scrolling through the holes.
         app.dadsdiary.ui.SpyCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
@@ -216,6 +221,9 @@ fun CardScreen(
                 }
             }
         }
+    }
+
+    cheer?.let { CelebrationBurst(it, cheerSeq, onDone = { cheer = null }) }
     }
 
     if (pickingDate) {

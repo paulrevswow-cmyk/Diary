@@ -20,14 +20,14 @@ class MigrationTest {
     val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), AppDatabase::class.java)
 
     @Test
-    fun version1To3KeepsEverything() = runTest {
+    fun version1To4KeepsEverything() = runTest {
         helper.createDatabase(name, 1).apply {
             execSQL("INSERT INTO diary_entry (date, text, created_at, updated_at) VALUES ('2020-01-02', 'Swim / golf with Ste', 1, 1)")
             execSQL("INSERT INTO swim (date, metres, lengths, pool_metres) VALUES ('2020-01-02', 1150, 46, 25)")
             execSQL("INSERT INTO saying (text, position, created_at) VALUES ('Close the door', 0, 1)")
             close()
         }
-        helper.runMigrationsAndValidate(name, 3, true, *MIGRATIONS).close()
+        helper.runMigrationsAndValidate(name, 4, true, *MIGRATIONS).close()
 
         val db = Room.databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, AppDatabase::class.java, name)
             .addMigrations(*MIGRATIONS).build()
@@ -45,14 +45,14 @@ class MigrationTest {
     }
 
     @Test
-    fun version2To3KeepsGolf() = runTest {
+    fun version2To4KeepsGolf() = runTest {
         val n = "migration-test-2.db"
         helper.createDatabase(n, 2).apply {
             execSQL("INSERT INTO golf_course (id, name, par, private_club, played_before, hidden, my_rating) VALUES (1, 'Oak Park', 72, 0, 0, 0, 8)")
             execSQL("INSERT INTO golf_round (course_id, date, score, handicap) VALUES (1, '2026-06-01', 90, 18.4)")
             close()
         }
-        helper.runMigrationsAndValidate(n, 3, true, *MIGRATIONS).close()
+        helper.runMigrationsAndValidate(n, 4, true, *MIGRATIONS).close()
         val db = Room.databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, AppDatabase::class.java, n)
             .addMigrations(*MIGRATIONS).build()
         try {
@@ -62,6 +62,29 @@ class MigrationTest {
             val r = db.golfDao().allRounds().single()
             assertEquals(90, r.score)
             assertEquals(null, r.holeScores)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun version3To4KeepsEverythingAndAddsThePassport() = runTest {
+        val n = "migration-test-3.db"
+        helper.createDatabase(n, 3).apply {
+            execSQL("INSERT INTO diary_entry (date, text, created_at, updated_at) VALUES ('2026-12-01', 'Pint at the Old Monkey', 1, 1)")
+            execSQL("INSERT INTO golf_course (id, name, par, private_club, played_before, hidden, hole_pars) VALUES (1, 'Oak Park', 72, 0, 0, 0, '4,4,3')")
+            close()
+        }
+        helper.runMigrationsAndValidate(n, 4, true, *MIGRATIONS).close()
+        val db = Room.databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, AppDatabase::class.java, n)
+            .addMigrations(*MIGRATIONS).build()
+        try {
+            assertEquals("Pint at the Old Monkey", db.diaryDao().getByDate("2026-12-01")?.text)
+            assertEquals("4,4,3", db.golfDao().allCourses().single().holePars)
+            assertEquals(0, db.pubVisitDao().all().size)
+            db.pubVisitDao().insert(PubVisit(pubKey = "old-monkey", name = "Old Monkey", date = "2026-12-01"))
+            db.pubVisitDao().insert(PubVisit(pubKey = "old-monkey", name = "Old Monkey", date = "2026-12-09"))
+            assertEquals("2026-12-01", db.pubVisitDao().all().single().date) // the first visit stays
         } finally {
             db.close()
         }

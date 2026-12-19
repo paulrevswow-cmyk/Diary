@@ -90,3 +90,16 @@ data class GolfRound(
     val notes: String? = null,
     @ColumnInfo(name = "hole_scores") val holeScores: String? = null,
 )
+
+/**
+ * A stamp in Dad's Holts pub passport: the first time he marked a pub as visited.
+ * [pubKey] is the pub's id from the brewery's list (the end of its web address); [name] is kept
+ * too, so a stamp still makes sense if the list changes.
+ */
+@Entity(tableName = "pub_visit", indices = [Index(value = ["pub_key"], unique = true)])
+data class PubVisit(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "pub_key") val pubKey: String,
+    val name: String,
+    val date: String,
+)

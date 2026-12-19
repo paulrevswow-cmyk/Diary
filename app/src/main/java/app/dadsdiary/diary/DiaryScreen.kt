@@ -84,6 +84,7 @@ fun DiaryScreen(
     onOpenEntry: (LocalDate) -> Unit,
     onOpenSayings: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenMedals: () -> Unit,
     modifier: Modifier = Modifier,
     vm: DiaryViewModel = viewModel(),
 ) {
@@ -93,7 +94,7 @@ fun DiaryScreen(
     val order by vm.order.collectAsStateWithLifecycle()
 
     Column(modifier.fillMaxSize()) {
-        app.dadsdiary.ui.TabHeader("MISSION LOG · THE FILES", "Your files", action = { FilesMenu(onOpenSayings, onOpenSettings) })
+        app.dadsdiary.ui.TabHeader("MISSION LOG · THE FILES", "Your files", action = { FilesMenu(onOpenSayings, onOpenMedals, onOpenSettings) })
         SearchBar(query = query, onQueryChange = vm::setQuery)
         OrderPicker(order, vm::setOrder)
         when (val r = results) {
@@ -148,9 +149,9 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
     }
 }
 
-/** The Ste P dossier and Q Branch, from the ⋮ at the top of the Files tab. */
+/** The Ste P dossier, the medals and Q Branch, from the ⋮ at the top of the Files tab. */
 @Composable
-private fun FilesMenu(onOpenSayings: () -> Unit, onOpenSettings: () -> Unit) {
+private fun FilesMenu(onOpenSayings: () -> Unit, onOpenMedals: () -> Unit, onOpenSettings: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
         Box {
             IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More options") }
@@ -158,6 +159,10 @@ private fun FilesMenu(onOpenSayings: () -> Unit, onOpenSettings: () -> Unit) {
                 DropdownMenuItem(
                     text = { Text("The Ste P dossier", style = MaterialTheme.typography.bodyLarge) },
                     onClick = { menuOpen = false; onOpenSayings() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Commendations: your medals", style = MaterialTheme.typography.bodyLarge) },
+                    onClick = { menuOpen = false; onOpenMedals() },
                 )
                 DropdownMenuItem(
                     text = { Text("Q Branch: settings and backup", style = MaterialTheme.typography.bodyLarge) },

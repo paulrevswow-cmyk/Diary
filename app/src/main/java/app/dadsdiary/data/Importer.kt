@@ -13,6 +13,8 @@ suspend fun AppDatabase.replaceAllWith(file: BackupFile, now: Long = System.curr
         sayingDao().deleteAll()
         golfDao().deleteAllRounds()
         golfDao().deleteAllCourses()
+        pubVisitDao().deleteAll()
+        pubVisitDao().insertAll(file.pubs.orEmpty().map { PubVisit(pubKey = it.key, name = it.name, date = it.date) })
         diaryDao().insertAll(file.diary.map { DiaryEntry(date = it.date, text = it.text, createdAt = now, updatedAt = now) })
         swimDao().insertAll(file.swims.map { Swim(date = it.date, metres = it.metres, lengths = it.lengths, poolMetres = it.poolMetres, note = it.note) })
         sayingDao().insertAll(file.sayings.mapIndexed { i, s -> Saying(text = s.text, position = i, createdAt = now) })

@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -74,12 +75,22 @@ fun ReportSheet(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "FILE · ${date.format(fileDate).uppercase(Locale.UK)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).clearAndSetSemantics { },
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "FILE · ${date.format(fileDate).uppercase(Locale.UK)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.clearAndSetSemantics { },
+                    )
+                    // The day's codename, read out as words rather than shouted capitals.
+                    val codename = Codename.of(date)
+                    Text(
+                        codename,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.primary,
+                        modifier = Modifier.clearAndSetSemantics { contentDescription = "Codename: " + codename.lowercase(Locale.UK) },
+                    )
+                }
                 SecuredStamp(show = !loading && text.isNotBlank() && status == SaveStatus.Saved, status = status, date = date)
             }
             HorizontalDivider(color = scheme.outlineVariant)

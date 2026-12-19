@@ -19,7 +19,12 @@ data class BackupFile(
     val sayings: List<SayingItem> = emptyList(),
     /** Added in version 2. Null in older files and those made from the spreadsheet. */
     val golf: GolfSection? = null,
+    /** Added in version 4: the Holts pub passport. */
+    val pubs: List<PubVisitItem>? = null,
 ) {
+    @Serializable
+    data class PubVisitItem(val key: String, val name: String, val date: String)
+
     @Serializable
     data class DiaryItem(val date: String, val text: String)
 
@@ -81,7 +86,7 @@ data class BackupFile(
 
     companion object {
         const val FORMAT = "dads-diary"
-        const val VERSION = 3
+        const val VERSION = 4
 
         private val json = Json { ignoreUnknownKeys = true }
         private val prettyJson = Json { prettyPrint = true }
@@ -99,6 +104,7 @@ data class BackupFile(
             require(file.format == FORMAT) { "This isn't a diary file the app recognises." }
             require(file.version <= VERSION) { "This file was made by a newer version of the app." }
             file.diary.forEach { require(isoDate.matches(it.date)) { "Bad diary date: ${it.date}" } }
+            file.pubs?.forEach { require(isoDate.matches(it.date)) { "Bad pub visit date: ${it.date}" } }
             file.swims.forEach {
                 require(isoDate.matches(it.date)) { "Bad swim date: ${it.date}" }
                 require(it.metres > 0) { "Bad swim distance on ${it.date}" }

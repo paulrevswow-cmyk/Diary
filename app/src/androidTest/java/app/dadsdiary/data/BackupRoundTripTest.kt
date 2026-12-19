@@ -63,6 +63,10 @@ class BackupRoundTripTest {
                     BackupFile.RoundItem("c2", "2026-06-03", 9, 18.4, holeScores = listOf(5, 4, null, null, null, null, null, null, null)),
                 ),
             ),
+            pubs = listOf(
+                BackupFile.PubVisitItem("old-monkey", "Old Monkey", "2026-11-01"),
+                BackupFile.PubVisitItem("ape-apple", "Ape & Apple", "2026-12-05"),
+            ),
         )
         db.replaceAllWith(original)
         val exported = db.exportBackup(Instant.parse("2026-12-15T10:00:00Z"), handicap = 18.4)

@@ -150,6 +150,7 @@ fun SettingsScreen(
 
             HorizontalDivider()
             Text("Mission Log version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
+            QBranchEmblem(Modifier.align(Alignment.CenterHorizontally))
         }
     }
 

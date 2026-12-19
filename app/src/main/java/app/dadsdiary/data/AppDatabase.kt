@@ -8,8 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [DiaryEntry::class, DiaryFts::class, Swim::class, Saying::class, GolfCourse::class, GolfRound::class],
-    version = 3,
+    entities = [DiaryEntry::class, DiaryFts::class, Swim::class, Saying::class, GolfCourse::class, GolfRound::class, PubVisit::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -17,6 +17,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun swimDao(): SwimDao
     abstract fun sayingDao(): SayingDao
     abstract fun golfDao(): GolfDao
+    abstract fun pubVisitDao(): PubVisitDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
@@ -50,4 +51,12 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
-val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+/** Version 4 adds the Holts pub passport. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `pub_visit` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `pub_key` TEXT NOT NULL, `name` TEXT NOT NULL, `date` TEXT NOT NULL)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_pub_visit_pub_key` ON `pub_visit` (`pub_key`)")
+    }
+}
+
+val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)

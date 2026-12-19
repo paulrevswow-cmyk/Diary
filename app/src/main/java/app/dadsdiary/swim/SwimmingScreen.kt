@@ -77,6 +77,16 @@ fun SwimmingScreen(modifier: Modifier = Modifier, vm: SwimmingViewModel = viewMo
         item(key = "title") { app.dadsdiary.ui.TabHeader("MISSION LOG · TRAINING", "Swim training") }
         val totals = SwimStats.totals(list, today)
         item(key = "totals") { TotalsGrid(totals) }
+        item(key = "add") {
+            Button(
+                onClick = { dialog = DialogFor(today, canChangeDate = true) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(min = 64.dp),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(28.dp))
+                Text("  Log a swim mission", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+
         item(key = "goals") {
             GoalsCard(
                 goals = goals,
@@ -86,14 +96,8 @@ fun SwimmingScreen(modifier: Modifier = Modifier, vm: SwimmingViewModel = viewMo
             )
         }
 
-        item(key = "add") {
-            Button(
-                onClick = { dialog = DialogFor(today, canChangeDate = true) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(min = 64.dp),
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(28.dp))
-                Text("  Log a swim mission", style = MaterialTheme.typography.titleMedium)
-            }
+        if (list.isNotEmpty()) {
+            item(key = "journey") { SwimJourneyCard(totals.allTime, vm.prefs.poolMetres) }
         }
 
         if (list.isNotEmpty()) {

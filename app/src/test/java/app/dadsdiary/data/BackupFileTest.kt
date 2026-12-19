@@ -84,7 +84,7 @@ class BackupFileTest {
             BackupFile.parse("""{"format":"dads-diary","version":2,"golf":{"courses":[],"rounds":[{"course":"c9","date":"2026-06-01","score":90}]}}""")
         }
         assertThrows(IllegalArgumentException::class.java) {
-            BackupFile.parse("""{"format":"dads-diary","version":4}""")
+            BackupFile.parse("""{"format":"dads-diary","version":${BackupFile.VERSION + 1}}""")
         }
     }
 

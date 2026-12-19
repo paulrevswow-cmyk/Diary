@@ -50,11 +50,13 @@ import app.dadsdiary.sayings.SayingsScreen
 import app.dadsdiary.settings.SettingsScreen
 import androidx.activity.compose.BackHandler
 import app.dadsdiary.today.TodayScreen
+import app.dadsdiary.medals.MedalsScreen
+import app.dadsdiary.medals.NewMedalsDialog
 import app.dadsdiary.today.TodayViewModel
 import java.text.NumberFormat
 
 /** Screens opened from the Diary tab's menu, shown in place of the tab's content. */
-private enum class Overlay { Sayings, Settings }
+private enum class Overlay { Sayings, Settings, Medals }
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     Today("Report", Icons.Filled.EditNote),
@@ -69,6 +71,7 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
     val counts by vm.counts.collectAsStateWithLifecycle()
     val importState by vm.importState.collectAsStateWithLifecycle()
     val setUpDone by vm.setUpDone.collectAsStateWithLifecycle()
+    val medals by vm.medals.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.Today) }
     var confirmReplace by rememberSaveable { mutableStateOf(false) }
     // True after opening an entry from the Diary tab, so Today can offer "Back to search".
@@ -143,6 +146,7 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
             when (screen) {
                 Overlay.Sayings.name -> SayingsScreen(onBack = { overlay = null }, modifier = Modifier.padding(padding))
                 Overlay.Settings.name -> SettingsScreen(onBack = { overlay = null }, onRestore = loadFile, modifier = Modifier.padding(padding))
+                Overlay.Medals.name -> MedalsScreen(medals.orEmpty(), onBack = { overlay = null }, modifier = Modifier.padding(padding))
                 else -> tabState.SaveableStateProvider(screen) {
                 when (Tab.valueOf(screen.removePrefix("tab:"))) {
                     Tab.Today -> TodayScreen(
@@ -161,6 +165,7 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
                         },
                         onOpenSayings = { overlay = Overlay.Sayings },
                         onOpenSettings = { overlay = Overlay.Settings },
+                        onOpenMedals = { overlay = Overlay.Medals },
                         modifier = Modifier.padding(padding),
                     )
                 }
@@ -187,6 +192,17 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
 
     val showWhatsNew by vm.showWhatsNew.collectAsStateWithLifecycle()
     if (showWhatsNew) WhatsNewDialog(onDismiss = vm::whatsNewSeen)
+
+    // New medals are announced once nothing else is on screen.
+    val newMedals by vm.newMedals.collectAsStateWithLifecycle()
+    val quiet = counts?.let { !(it.isEmpty && !setUpDone) } == true && !showWhatsNew && !confirmReplace && importState is ImportState.Idle
+    if (quiet && newMedals.isNotEmpty()) {
+        NewMedalsDialog(
+            newMedals,
+            onOpen = { vm.medalsSeen(); overlay = Overlay.Medals },
+            onDismiss = vm::medalsSeen,
+        )
+    }
 
     if (confirmReplace) {
         app.dadsdiary.ui.SpyAlertDialog(

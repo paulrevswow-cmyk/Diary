@@ -13,6 +13,7 @@ suspend fun AppDatabase.exportBackup(now: Instant = Instant.now(), handicap: Dou
     swims = swimDao().all().map { BackupFile.SwimItem(it.date, it.metres, it.lengths, it.poolMetres, it.note) },
     sayings = sayingDao().all().map { BackupFile.SayingItem(it.text) },
     golf = golfSection(handicap),
+    pubs = pubVisitDao().all().map { BackupFile.PubVisitItem(it.pubKey, it.name, it.date) },
 )
 
 private suspend fun AppDatabase.golfSection(handicap: Double?): BackupFile.GolfSection {

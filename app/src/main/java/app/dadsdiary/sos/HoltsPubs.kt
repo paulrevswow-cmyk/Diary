@@ -17,6 +17,9 @@ data class Pub(
     val url: String? = null,
 ) {
     val place get() = Place(lat, lon)
+
+    /** Its id on the brewery's site (the end of its web address), used to remember passport stamps. */
+    val key: String get() = url?.trimEnd('/')?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "$name|$postcode"
 }
 
 @Serializable

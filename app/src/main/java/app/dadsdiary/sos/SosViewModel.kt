@@ -1,5 +1,10 @@
 package app.dadsdiary.sos
 
+import app.dadsdiary.AppScope
+import app.dadsdiary.data.AppDatabase
+import app.dadsdiary.data.PubVisit
+import java.time.LocalDate
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -36,6 +41,31 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     /** The nearest pubs, nearest first; null until there's somewhere to measure from. */
     val nearest: StateFlow<List<NearbyPub>?> = combine(pubs, _here) { p, h -> h?.let { HoltsPubs.nearest(p, it.place) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val visitDao = AppDatabase.get(app).pubVisitDao()
+
+    /** Every Holts pub; null until the list has loaded. */
+    val allPubs: StateFlow<List<Pub>?> = pubs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Stamps in the pub passport, oldest first. */
+    val visits: StateFlow<List<PubVisit>> = visitDao.observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** The pub stamped most recently on this visit to the page, so its stamp can thump down. */
+    private val _justStamped = MutableStateFlow<String?>(null)
+    val justStamped: StateFlow<String?> = _justStamped.asStateFlow()
+
+    fun stamp(pub: Pub, date: LocalDate = LocalDate.now()) {
+        _justStamped.value = pub.key
+        AppScope.launch {
+            visitDao.insert(PubVisit(pubKey = pub.key, name = pub.name, date = date.toString()))
+        }
+    }
+
+    fun unstamp(pub: Pub) {
+        if (_justStamped.value == pub.key) _justStamped.value = null
+        AppScope.launch { visitDao.delete(pub.key) }
+    }
 
     fun hasPermission() = finder.hasPermission()
 
