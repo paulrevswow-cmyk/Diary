@@ -21,6 +21,7 @@ fun SpyAlertDialog(
     dismissButton: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -28,6 +29,7 @@ fun SpyAlertDialog(
         modifier = modifier,
         dismissButton = dismissButton?.let { d -> { AppTextSize(d) } },
         title = title?.let { t -> { AppTextSize(t) } },
+        icon = icon,
         text = text?.let { t -> { AppTextSize(t) } },
     )
 }

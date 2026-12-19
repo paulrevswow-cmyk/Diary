@@ -31,6 +31,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
@@ -49,6 +53,8 @@ import java.time.LocalDate
 @Composable
 fun MedalsScreen(earned: Map<String, LocalDate?>, onBack: () -> Unit, modifier: Modifier = Modifier) {
     BackHandler(onBack = onBack)
+    // The earned medal tapped on, to show what it was awarded for.
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Commendations", onBack)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -64,13 +70,52 @@ fun MedalsScreen(earned: Map<String, LocalDate?>, onBack: () -> Unit, modifier: 
                         Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 12.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        row.forEach { m -> MedalTile(m, m.id in earned, earned[m.id], Modifier.weight(1f).fillMaxHeight()) }
+                        row.forEach { m ->
+                            MedalTile(
+                                m, m.id in earned, earned[m.id], Modifier.weight(1f).fillMaxHeight(),
+                                onClick = if (m.id in earned) ({ opened = m.id }) else null,
+                            )
+                        }
                         if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
         }
     }
+
+    Medals.ALL.firstOrNull { it.id == opened }?.let { m ->
+        MedalDetails(m, earned[m.id], onDismiss = { opened = null })
+    }
+}
+
+/** What an earned medal was awarded for, and when. */
+@Composable
+private fun MedalDetails(medal: Medal, date: LocalDate?, onDismiss: () -> Unit) {
+    SpyAlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Filled.MilitaryTech, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp)) },
+        title = { Text(medal.name, textAlign = TextAlign.Center) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("AWARDED FOR", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Text(medal.how + ".", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "AWARDED ON",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(date?.longText() ?: "Earned", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Only what you've done since ${Medals.START.longText()} counts.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
 }
 
 @Composable
@@ -99,7 +144,7 @@ private fun Tally(done: Int, of: Int) {
 }
 
 @Composable
-private fun MedalTile(medal: Medal, won: Boolean, date: LocalDate?, modifier: Modifier = Modifier) {
+private fun MedalTile(medal: Medal, won: Boolean, date: LocalDate?, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val gold = MaterialTheme.colorScheme.primary
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     val line = when {
@@ -107,16 +152,14 @@ private fun MedalTile(medal: Medal, won: Boolean, date: LocalDate?, modifier: Mo
         won -> "Awarded"
         else -> medal.how
     }
-    Surface(
-        modifier.clearAndSetSemantics {
-            contentDescription = "${medal.name}. " + if (won) "$line." else "Not yet earned. ${medal.how}."
-        },
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = androidx.compose.foundation.BorderStroke(if (won) 2.dp else 1.dp, if (won) gold else MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    val shape = RoundedCornerShape(14.dp)
+    val color = MaterialTheme.colorScheme.surfaceContainerLow
+    val border = androidx.compose.foundation.BorderStroke(if (won) 2.dp else 1.dp, if (won) gold else MaterialTheme.colorScheme.outlineVariant)
+    val content: @Composable () -> Unit = {
         Column(
-            Modifier.padding(12.dp),
+            Modifier.clearAndSetSemantics {
+                contentDescription = "${medal.name}. " + if (won) "$line." else "Not yet earned. ${medal.how}."
+            }.padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -139,6 +182,12 @@ private fun MedalTile(medal: Medal, won: Boolean, date: LocalDate?, modifier: Mo
             )
             Text(line, style = MaterialTheme.typography.bodyMedium, color = dim, textAlign = TextAlign.Center)
         }
+    }
+    // Earned ones open to show what they were awarded for; the rest already say how to earn them.
+    if (onClick != null) {
+        Surface(onClick = onClick, modifier = modifier, shape = shape, color = color, border = border, content = content)
+    } else {
+        Surface(modifier = modifier, shape = shape, color = color, border = border, content = content)
     }
 }
 
