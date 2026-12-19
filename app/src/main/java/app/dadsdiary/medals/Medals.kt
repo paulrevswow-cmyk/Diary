@@ -34,6 +34,8 @@ data class MedalFacts(
     val sayings: Int = 0,
     val weeklyGoal: Int? = null,
     val today: LocalDate = LocalDate.now(),
+    /** Only what happened on or after this day counts (null: everything). [sayings] is already counted from it. */
+    val since: LocalDate? = null,
 )
 
 /**
@@ -42,6 +44,9 @@ data class MedalFacts(
  * earned where that can be worked out (null otherwise).
  */
 object Medals {
+    /** Medals count from this day on: swims, reports, rounds and pubs before it don't count. */
+    val START: LocalDate = LocalDate.of(2026, 11, 25)
+
     val ALL = listOf(
         Medal("first_swim", "Licence to Swim", MedalGroup.Swimming, "Log your first swim"),
         Medal("channel", "Channel Crossing", MedalGroup.Swimming, "Swim the width of the English Channel, 33.8 km, in all"),
@@ -52,13 +57,13 @@ object Medals {
         Medal("month_10", "Double-O Ten", MedalGroup.Swimming, "Swim 10 times in one month"),
         Medal("goal_4", "Mission Consistent", MedalGroup.Swimming, "Meet your weekly swim goal 4 weeks running"),
         Medal("goal_12", "Iron Routine", MedalGroup.Swimming, "Meet your weekly swim goal 12 weeks running"),
-        Medal("isle_of_man", "Manx Landing", MedalGroup.Swimming, "Reach the Isle of Man on the long swim"),
-        Medal("irish_sea", "Round the Irish Sea", MedalGroup.Swimming, "Swim the whole way round on the long swim"),
+        Medal("isle_of_man", "Manx Landing", MedalGroup.Swimming, "Swim 200 km, as far as the Isle of Man"),
+        Medal("irish_sea", "Round the Irish Sea", MedalGroup.Swimming, "Swim 795 km, all the way round the Irish Sea"),
         Medal("reports_100", "Field Agent", MedalGroup.Files, "File 100 reports"),
         Medal("reports_365", "A Year in the Field", MedalGroup.Files, "File 365 reports"),
         Medal("reports_1000", "Station Chief", MedalGroup.Files, "File 1,000 reports"),
         Medal("report_run_30", "Never Off Duty", MedalGroup.Files, "File a report every day for 30 days"),
-        Medal("sayings_25", "Keeper of the Sayings", MedalGroup.Files, "Have 25 sayings in the Ste P dossier"),
+        Medal("sayings_25", "Keeper of the Sayings", MedalGroup.Files, "Add 25 sayings to the Ste P dossier"),
         Medal("first_round", "On the Links", MedalGroup.Golf, "Log a round of golf"),
         Medal("pars_9", "Par Excellence", MedalGroup.Golf, "Score par or better on 9 holes in one round"),
         Medal("birdie", "Birdie Watcher", MedalGroup.Golf, "Score a birdie: one under par on a hole"),
@@ -80,7 +85,8 @@ object Medals {
         fun award(id: String, date: LocalDate?) { out[id] = date }
 
         // Swimming: running total, and the day it crossed each mark.
-        val swims = f.swims.sortedBy { it.date }
+        val since = f.since
+        val swims = f.swims.filter { since == null || !it.date.isBefore(since) }.sortedBy { it.date }
         swims.firstOrNull()?.let { award("first_swim", it.date) }
         fun swumBy(metres: Long): LocalDate? {
             var sum = 0L
@@ -102,7 +108,7 @@ object Medals {
         }
 
         // Reports.
-        val days = f.reportDates.distinct().sorted()
+        val days = f.reportDates.filter { since == null || !it.isBefore(since) }.distinct().sorted()
         days.getOrNull(99)?.let { award("reports_100", it) }
         days.getOrNull(364)?.let { award("reports_365", it) }
         days.getOrNull(999)?.let { award("reports_1000", it) }
@@ -110,7 +116,8 @@ object Medals {
         if (f.sayings >= 25) award("sayings_25", null)
 
         // Golf.
-        val rounds = f.rounds.sortedWith(compareBy({ it.date }, { it.id }))
+        val sinceText = since?.toString()
+        val rounds = f.rounds.filter { sinceText == null || it.date >= sinceText }.sortedWith(compareBy({ it.date }, { it.id }))
         rounds.firstOrNull()?.let { award("first_round", LocalDate.parse(it.date)) }
         val pars = f.courses.associate { it.id to it.parList }
         fun firstRound(test: (scores: List<Int?>, pars: List<Int?>) -> Boolean): LocalDate? =
@@ -124,7 +131,7 @@ object Medals {
         rounds.firstOrNull { seen.add(it.courseId); seen.size >= 5 }?.let { award("courses_5", LocalDate.parse(it.date)) }
 
         // Pubs.
-        val visits = f.pubVisits.sortedBy { it.date }.map { LocalDate.parse(it.date) }
+        val visits = f.pubVisits.filter { sinceText == null || it.date >= sinceText }.sortedBy { it.date }.map { LocalDate.parse(it.date) }
         visits.getOrNull(0)?.let { award("pub_1", it) }
         visits.getOrNull(9)?.let { award("pub_10", it) }
         visits.getOrNull(24)?.let { award("pub_25", it) }

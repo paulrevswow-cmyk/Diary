@@ -2,6 +2,8 @@ package app.dadsdiary.data
 
 import androidx.room.withTransaction
 import app.dadsdiary.golf.Holes
+import java.time.LocalDate
+import java.time.ZoneId
 
 data class ImportSummary(val diaryEntries: Int, val swims: Int, val sayings: Int, val golfRounds: Int = 0)
 
@@ -17,7 +19,13 @@ suspend fun AppDatabase.replaceAllWith(file: BackupFile, now: Long = System.curr
         pubVisitDao().insertAll(file.pubs.orEmpty().map { PubVisit(pubKey = it.key, name = it.name, date = it.date) })
         diaryDao().insertAll(file.diary.map { DiaryEntry(date = it.date, text = it.text, createdAt = now, updatedAt = now) })
         swimDao().insertAll(file.swims.map { Swim(date = it.date, metres = it.metres, lengths = it.lengths, poolMetres = it.poolMetres, note = it.note) })
-        sayingDao().insertAll(file.sayings.mapIndexed { i, s -> Saying(text = s.text, position = i, createdAt = now) })
+        // A saying keeps the day it was added; 0 marks one from before (the spreadsheet's), so it
+        // doesn't count as new towards the medals.
+        sayingDao().insertAll(
+            file.sayings.mapIndexed { i, s ->
+                Saying(text = s.text, position = i, createdAt = s.added?.let { LocalDate.parse(it).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() } ?: 0L)
+            },
+        )
         file.golf?.let { g ->
             val ids = golfDao().insertCourses(
                 g.courses.map {

@@ -70,6 +70,31 @@ class MedalsTest {
     }
 
     @Test
+    fun onlyWhatHappenedSinceTheStartCounts() {
+        val start = Medals.START
+        assertEquals(LocalDate.of(2026, 11, 25), start)
+        val before = start.minusDays(1)
+        val course = GolfCourse(id = 1, name = "Oak", holePars = Holes.encode(listOf(4, 3, 5)))
+        val e = Medals.earned(
+            MedalFacts(
+                swims = listOf(DaySwim(before, 40_000), DaySwim(start, 1_000)),
+                reportDates = (1L..200L).map { before.minusDays(it) } + start,
+                rounds = listOf(GolfRound(id = 1, courseId = 1, date = before.toString(), score = 10, holeScores = Holes.encode(listOf(1, 3, 5)))),
+                courses = listOf(course),
+                pubVisits = listOf(PubVisit(pubKey = "a", name = "A", date = before.toString())),
+                today = LocalDate.of(2026, 12, 19),
+                since = start,
+            ),
+        )
+        assertEquals(start, e["first_swim"]) // the swim on the day, not the one before
+        assertFalse("channel" in e) // 40 km the day before doesn't count
+        assertFalse("reports_100" in e)
+        assertFalse("first_round" in e)
+        assertFalse("ace" in e)
+        assertFalse("pub_1" in e)
+    }
+
+    @Test
     fun pubStamps() {
         val visits = (1..10).map { PubVisit(pubKey = "p$it", name = "Pub $it", date = "2026-11-%02d".format(it)) }
         val e = Medals.earned(MedalFacts(pubVisits = visits, pubsInList = 10, today = today))

@@ -2,6 +2,7 @@ package app.dadsdiary.data
 
 import app.dadsdiary.golf.Holes
 import java.time.Instant
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /** Everything in the app as a [BackupFile]: what "Save a backup file" writes and the Excel export reads. */
@@ -11,7 +12,9 @@ suspend fun AppDatabase.exportBackup(now: Instant = Instant.now(), handicap: Dou
     exportedAt = now.truncatedTo(ChronoUnit.SECONDS).toString(),
     diary = diaryDao().all().map { BackupFile.DiaryItem(it.date, it.text) },
     swims = swimDao().all().map { BackupFile.SwimItem(it.date, it.metres, it.lengths, it.poolMetres, it.note) },
-    sayings = sayingDao().all().map { BackupFile.SayingItem(it.text) },
+    sayings = sayingDao().all().map { s ->
+        BackupFile.SayingItem(s.text, added = s.createdAt.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().toString() })
+    },
     golf = golfSection(handicap),
     pubs = pubVisitDao().all().map { BackupFile.PubVisitItem(it.pubKey, it.name, it.date) },
 )

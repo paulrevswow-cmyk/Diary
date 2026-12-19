@@ -38,7 +38,11 @@ data class BackupFile(
     )
 
     @Serializable
-    data class SayingItem(val text: String)
+    data class SayingItem(
+        val text: String,
+        /** The day it was added to the app (yyyy-MM-dd); left out when not known, as for the spreadsheet's sayings. */
+        val added: String? = null,
+    )
 
     @Serializable
     data class GolfSection(
@@ -105,6 +109,7 @@ data class BackupFile(
             require(file.version <= VERSION) { "This file was made by a newer version of the app." }
             file.diary.forEach { require(isoDate.matches(it.date)) { "Bad diary date: ${it.date}" } }
             file.pubs?.forEach { require(isoDate.matches(it.date)) { "Bad pub visit date: ${it.date}" } }
+            file.sayings.forEach { s -> s.added?.let { require(isoDate.matches(it)) { "Bad saying date: $it" } } }
             file.swims.forEach {
                 require(isoDate.matches(it.date)) { "Bad swim date: ${it.date}" }
                 require(it.metres > 0) { "Bad swim distance on ${it.date}" }

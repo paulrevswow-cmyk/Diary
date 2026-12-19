@@ -44,7 +44,8 @@ class BackupRoundTripTest {
             format = BackupFile.FORMAT, version = BackupFile.VERSION,
             diary = listOf(BackupFile.DiaryItem("2017-08-19", "Golf / Pint"), BackupFile.DiaryItem("2025-06-12", "Swim\nTea")),
             swims = listOf(BackupFile.SwimItem("2017-08-02", 500), BackupFile.SwimItem("2017-09-04", 1150, 46, 25)),
-            sayings = listOf(BackupFile.SayingItem("A"), BackupFile.SayingItem("B")),
+            // One from the spreadsheet (no date) and one added in the app.
+            sayings = listOf(BackupFile.SayingItem("A"), BackupFile.SayingItem("B", added = "2026-11-30")),
             // Refs follow the export's order (by name), so these come back unchanged.
             golf = BackupFile.GolfSection(
                 handicap = 18.4,
@@ -71,6 +72,9 @@ class BackupRoundTripTest {
         db.replaceAllWith(original)
         val exported = db.exportBackup(Instant.parse("2026-12-15T10:00:00Z"), handicap = 18.4)
         assertEquals(original.copy(exportedAt = "2026-12-15T10:00:00Z"), exported)
+        // Only the dated one counts as added since 25 November, for the medals.
+        val since = java.time.LocalDate.of(2026, 11, 25).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        assertEquals(1, db.sayingDao().countAddedSince(since).first())
 
         // Through the file format and back into an emptied database.
         db.replaceAllWith(BackupFile(BackupFile.FORMAT, 1))

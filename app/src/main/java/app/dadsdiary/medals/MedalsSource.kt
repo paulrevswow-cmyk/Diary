@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** The medals earned, worked out afresh whenever anything they depend on changes. */
 fun earnedMedals(context: Context): Flow<Map<String, LocalDate?>> {
@@ -31,7 +32,7 @@ fun earnedMedals(context: Context): Flow<Map<String, LocalDate?>> {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
     val golf = combine(db.golfDao().observeRounds(), db.golfDao().observeCourses()) { r, c -> r to c }
-    val rest = combine(db.diaryDao().observeDates(), db.sayingDao().count(), db.pubVisitDao().observeAll(), weeklyGoal, ::Rest)
+    val rest = combine(db.diaryDao().observeDates(), db.sayingDao().countAddedSince(Medals.START.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()), db.pubVisitDao().observeAll(), weeklyGoal, ::Rest)
     return combine(db.swimDao().observeAll(), golf, rest) { swims, (rounds, courses), r ->
         Medals.earned(
             MedalFacts(
@@ -43,6 +44,7 @@ fun earnedMedals(context: Context): Flow<Map<String, LocalDate?>> {
                 pubsInList = HoltsPubs.load(app).pubs.size,
                 sayings = r.sayings,
                 weeklyGoal = r.weeklyGoal,
+                since = Medals.START,
             ),
         )
     }.conflate().flowOn(Dispatchers.Default).distinctUntilChanged()

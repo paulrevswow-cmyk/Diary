@@ -81,6 +81,11 @@ private fun Tally(done: Int, of: Int) {
     ) {
         Text("MEDALS EARNED", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
         Text("$done of $of", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            "Counting everything from ${Medals.START.longText()}.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         LinearProgressIndicator(
             progress = { done.toFloat() / of },
             modifier = Modifier.fillMaxWidth().height(12.dp),

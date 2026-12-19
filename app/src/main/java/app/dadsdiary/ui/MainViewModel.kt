@@ -122,6 +122,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val KEY_SET_UP = "set_up_done"
         const val KEY_WHATS_NEW = "whats_new_seen"
-        const val KEY_MEDALS_SEEN = "medals_seen"
+        // Renamed when medals began counting from 25 November 2026, so they're announced afresh.
+        const val KEY_MEDALS_SEEN = "medals_seen_from_2026_11_25"
     }
 }

@@ -86,6 +86,12 @@ class BackupFileTest {
         assertThrows(IllegalArgumentException::class.java) {
             BackupFile.parse("""{"format":"dads-diary","version":${BackupFile.VERSION + 1}}""")
         }
+        // A saying's "added" day is optional, but must be a date when there.
+        val sayings = BackupFile.parse("""{"format":"dads-diary","version":4,"sayings":[{"text":"A"},{"text":"B","added":"2026-11-30"}]}""").sayings
+        assertEquals(listOf(null, "2026-11-30"), sayings.map { it.added })
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupFile.parse("""{"format":"dads-diary","version":4,"sayings":[{"text":"B","added":"30/11/2026"}]}""")
+        }
     }
 
     @Test

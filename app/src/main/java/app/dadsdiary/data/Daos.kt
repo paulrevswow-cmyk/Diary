@@ -108,6 +108,10 @@ interface SayingDao {
     @Query("SELECT * FROM saying ORDER BY position, id")
     suspend fun all(): List<Saying>
 
+    /** Sayings added on or after [since] (milliseconds); 0 means "added before the app knew". */
+    @Query("SELECT COUNT(*) FROM saying WHERE created_at >= :since")
+    fun countAddedSince(since: Long): Flow<Int>
+
     @Query("SELECT * FROM saying ORDER BY position, id")
     fun observeAll(): Flow<List<Saying>>
 
