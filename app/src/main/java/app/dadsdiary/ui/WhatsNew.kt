@@ -19,7 +19,7 @@ object WhatsNew {
     const val VERSION = 7
 
     val ITEMS = listOf(
-        "Agent ID card: your photo, codename, rank and figures on a spy pass. In the ⋮ menu on Files; send it as a picture.",
+        "Agent ID card: your photo (take one or choose one), codename, rank and figures on a spy pass. In the ⋮ menu on Files; send it as a picture.",
         "Q's quiz: five questions a week from your own files. Pass to keep your winning streak.",
         "Mission debrief: your year in one top-secret file, ready for the family from New Year's Eve.",
         "Pub verdicts: tap a stamp in your pub passport to give it up to 5 pints and a note. Your top pubs are listed.",

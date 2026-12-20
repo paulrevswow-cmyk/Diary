@@ -252,6 +252,9 @@ class ScreenshotTest {
         shot("$size-05e-id-card")
         compose.onNodeWithText("  Add your photo").performScrollTo()
         shot("$size-05f-id-card-lower")
+        tap("  Add your photo")
+        shot("$size-05f2-id-card-add-photo")
+        tap("Cancel")
         compose.onNodeWithContentDescription("Back").performClick()
 
         compose.onNodeWithContentDescription("More options").performClick()

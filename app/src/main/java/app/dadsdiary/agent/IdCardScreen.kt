@@ -1,10 +1,6 @@
 package app.dadsdiary.agent
 
-import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +50,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.dadsdiary.photos.AddPhotoDialog
 import app.dadsdiary.photos.PhotoImage
+import app.dadsdiary.photos.rememberPhotoActions
 import app.dadsdiary.photos.PhotoStore
 import app.dadsdiary.ui.ScreenHeader
 import app.dadsdiary.ui.SpyAlertDialog
@@ -79,20 +77,20 @@ fun IdCardScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val facts by produceState<IdCardFacts?>(null) { value = AgentId.facts(AgentFiles.load(context)) }
     val layer = rememberGraphicsLayer()
 
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    // His photo: a selfie with the camera, or one already on the phone.
+    val photoActions = rememberPhotoActions(
+        onPhotos = { uris, afterwards ->
             scope.launch {
-                if (PhotoStore(context).saveUpright(uri, profile.photo, maxSide = 900)) edits++ else problem = "That photo couldn't be read. Try another."
+                val ok = uris.firstOrNull()?.let { PhotoStore(context).saveUpright(it, profile.photo, maxSide = 900) } == true
+                afterwards()
+                if (ok) edits++ else problem = "That photo couldn't be read. Try another."
             }
-        }
-    }
-    val choosePhoto = {
-        try {
-            pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        } catch (_: ActivityNotFoundException) {
-            problem = "The phone's photos couldn't be opened."
-        }
-    }
+        },
+        onProblem = { problem = it },
+        single = true,
+    )
+    val choosePhoto = { adding = true }
 
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Agent ID card", onBack)
@@ -134,6 +132,13 @@ fun IdCardScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
 
+    if (adding) {
+        AddPhotoDialog(
+            onTake = { adding = false; photoActions.takePhoto() },
+            onChoose = { adding = false; photoActions.choosePhotos() },
+            onDismiss = { adding = false },
+        )
+    }
     if (editing) {
         EditDetailsDialog(
             name = profile.name,

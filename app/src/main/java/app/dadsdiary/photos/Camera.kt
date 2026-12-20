@@ -50,6 +50,11 @@ private object CameraFile {
     fun delete(context: Context, uri: Uri) {
         runCatching { context.contentResolver.delete(uri, null, null) }
     }
+
+    /** True if the camera wrote a picture there, whatever it said when it finished. */
+    fun hasPicture(context: Context, uri: Uri): Boolean = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { it.read() != -1 } == true
+    }.getOrDefault(false)
 }
 
 /** What the "Add a photo" box can do: take one with the camera, or choose from the phone. */
@@ -60,22 +65,31 @@ class PhotoActions(val takePhoto: () -> Unit, val choosePhotos: () -> Unit)
  * gets the pictures, and a tidy-up to run once they've been copied in.
  */
 @Composable
-fun rememberPhotoActions(onPhotos: (List<Uri>, afterwards: () -> Unit) -> Unit, onProblem: (String) -> Unit): PhotoActions {
+fun rememberPhotoActions(
+    onPhotos: (List<Uri>, afterwards: () -> Unit) -> Unit,
+    onProblem: (String) -> Unit,
+    /** Choose just one photo, not up to ten. */
+    single: Boolean = false,
+): PhotoActions {
     val context = LocalContext.current
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
         val uri = pending?.let(Uri::parse)
         pending = null
         if (uri != null) {
-            if (taken) {
+            // Some camera apps say "cancelled" even after saving the photo: look for it anyway.
+            if (taken || CameraFile.hasPicture(context, uri)) {
                 onPhotos(listOf(uri)) { if (CameraFile.isTemporary(context, uri)) CameraFile.delete(context, uri) }
             } else {
                 CameraFile.delete(context, uri)
             }
         }
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
+    val pickMany = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
         onPhotos(uris) {}
+    }
+    val pickOne = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) onPhotos(listOf(uri)) {}
     }
     return PhotoActions(
         takePhoto = {
@@ -95,7 +109,8 @@ fun rememberPhotoActions(onPhotos: (List<Uri>, afterwards: () -> Unit) -> Unit, 
         },
         choosePhotos = {
             try {
-                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                if (single) pickOne.launch(request) else pickMany.launch(request)
             } catch (e: ActivityNotFoundException) {
                 onProblem("The phone's photos couldn't be opened.")
             }
