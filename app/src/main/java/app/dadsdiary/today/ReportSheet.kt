@@ -132,8 +132,15 @@ private fun SecuredStamp(show: Boolean, status: SaveStatus, date: LocalDate) {
 
     val scale = remember(date) { Animatable(1f) }
     val fade = remember(date) { Animatable(if (show) 1f else 0f) }
+    // A ricochet the first time a day's report is secured, not at every pause in typing.
+    var ricocheted by remember(date) { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(show, date) {
         if (show && justSaved) {
+            if (!ricocheted) {
+                ricocheted = true
+                app.dadsdiary.sound.SoundEffects.play(context, app.dadsdiary.sound.Sfx.Ricochet)
+            }
             scale.snapTo(1.8f)
             fade.snapTo(0f)
             fade.animateTo(1f, tween(120))

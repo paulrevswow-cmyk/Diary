@@ -56,6 +56,15 @@ class AppSettings private constructor(context: Context) {
         _reminderTime.value = time
     }
 
+    private val _soundEffects = MutableStateFlow(prefs.getBoolean("sound_effects", false))
+    /** Stamps, fanfares and ricochets: off until he turns them on. */
+    val soundEffects: StateFlow<Boolean> = _soundEffects.asStateFlow()
+
+    fun setSoundEffects(on: Boolean) {
+        prefs.edit { putBoolean("sound_effects", on) }
+        _soundEffects.value = on
+    }
+
     /** When a backup file was last saved or the diary last sent (epoch millis), or 0. */
     var lastBackupMillis: Long
         get() = prefs.getLong("last_backup", 0)

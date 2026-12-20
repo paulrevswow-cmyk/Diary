@@ -18,7 +18,8 @@ class CodenameTest {
     @Test
     fun noRepeatsForYears() {
         val start = LocalDate.of(2026, 1, 1)
-        val names = (0L until 40L * 41L).map { Codename.of(start.plusDays(it)) }
+        // The festive days have their own names, the same every year.
+        val names = (0L until 40L * 41L).map { start.plusDays(it) }.filter { app.dadsdiary.ui.Festive.codename(it) == null }.map { Codename.of(it) }
         assertEquals(names.size, names.toSet().size)
         // Neither word sticks around on the next day.
         names.zipWithNext().forEach { (a, b) ->
@@ -29,5 +30,16 @@ class CodenameTest {
         }
         // Dates before 1970 work too.
         assertTrue(Codename.of(LocalDate.of(1950, 3, 1)).startsWith("OPERATION "))
+    }
+
+    @Test
+    fun christmasHasItsOwnNames() {
+        assertEquals("OPERATION MISTLETOE", Codename.of(LocalDate.of(2026, 12, 25)))
+        assertEquals("OPERATION MISTLETOE", Codename.of(LocalDate.of(2027, 12, 25)))
+        assertEquals("OPERATION AULD LANG SYNE", Codename.of(LocalDate.of(2026, 12, 31)))
+        assertTrue(app.dadsdiary.ui.Festive.cardDay(LocalDate.of(2026, 12, 24)))
+        assertTrue(!app.dadsdiary.ui.Festive.cardDay(LocalDate.of(2026, 12, 27)))
+        assertTrue(app.dadsdiary.ui.Festive.snowing(LocalDate.of(2026, 12, 1)))
+        assertTrue(!app.dadsdiary.ui.Festive.snowing(LocalDate.of(2027, 1, 1)))
     }
 }

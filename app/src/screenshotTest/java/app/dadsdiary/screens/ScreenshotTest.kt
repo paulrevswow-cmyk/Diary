@@ -26,6 +26,8 @@ import app.dadsdiary.MainActivity
 import app.dadsdiary.data.AppDatabase
 import app.dadsdiary.data.BackupFile
 import app.dadsdiary.data.Photo
+import app.dadsdiary.agent.AgentFiles
+import app.dadsdiary.agent.QuizMaker
 import app.dadsdiary.data.replaceAllWith
 import app.dadsdiary.golf.GolfPrefs
 import app.dadsdiary.golf.Place
@@ -76,7 +78,11 @@ class ScreenshotTest {
                     },
                     pubs = listOf("old-monkey", "ape-and-apple", "abbey", "bay-horse", "bird-in-hand", "atherton-arms", "ashley-brook")
                         .mapIndexed { i, key ->
-                            BackupFile.PubVisitItem(key, key.replace('-', ' '), today.minusDays(40L - i * 5).toString())
+                            BackupFile.PubVisitItem(
+                                key, key.replace('-', ' '), today.minusDays(40L - i * 5).toString(),
+                                rating = listOf(4, 5, null, 3, null, 2, null)[i],
+                                note = if (key == "ape-and-apple") "Best Bitter in Bolton" else null,
+                            )
                         },
                     sayings = listOf(
                         BackupFile.SayingItem("Close the car door before you drive off"),
@@ -126,6 +132,12 @@ class ScreenshotTest {
             }
         }
         SwimPrefs(app).goals = SwimGoals(week = 2000, month = 8000, year = 100_000)
+        app.getSharedPreferences("agent", 0).edit().putString("codename", "VELVET KIPPER").commit()
+        // No end-of-year or Christmas pop-ups, whatever the date the screenshots are taken on.
+        app.getSharedPreferences("app", 0).edit().apply {
+            val y = LocalDate.now().year
+            listOf("debrief_seen_$y", "debrief_seen_${y - 1}", "christmas_card_$y").forEach { putBoolean(it, true) }
+        }.commit()
         GolfPrefs.get(app).apply {
             lastPlace = Place(53.4808, -2.2426) // central Manchester
             lastPlaceAt = System.currentTimeMillis() - 2 * 3_600_000L
@@ -235,6 +247,46 @@ class ScreenshotTest {
         compose.onNodeWithContentDescription("Back").performClick()
 
         compose.onNodeWithContentDescription("More options").performClick()
+        tap("Agent ID card")
+        waitFor("GOLF ROUNDS")
+        shot("$size-05e-id-card")
+        compose.onNodeWithText("  Add your photo").performScrollTo()
+        shot("$size-05f-id-card-lower")
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        compose.onNodeWithContentDescription("More options").performClick()
+        tap("Mission debrief: your year")
+        waitFor("TOP SECRET")
+        compose.mainClock.advanceTimeBy(1_000)
+        shot("$size-05g-debrief")
+        compose.onNodeWithText("LICENCE RENEWED", substring = true).performScrollTo()
+        shot("$size-05h-debrief-end")
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        // A fresh quiz each pass: forget last pass's score.
+        app.getSharedPreferences("quiz", 0).edit().clear().commit()
+        val quiz = runBlocking { QuizMaker.make(AgentFiles.load(app), LocalDate.now()) }!!
+        compose.onNodeWithContentDescription("More options").performClick()
+        tap("Q's quiz")
+        waitFor("Start the quiz")
+        shot("$size-05i-quiz")
+        tap("Start the quiz")
+        quiz.forEachIndexed { i, q ->
+            if (i == 0) shot("$size-05j-quiz-question")
+            // Gets the first one wrong, for the picture; the rest right.
+            val pick = if (i == 0) (q.answer + 1) % q.choices.size else q.answer
+            compose.onAllNodesWithText(q.choices[pick]).onFirst().performScrollTo().performClick()
+            if (i == 0) {
+                compose.onNodeWithText("Not quite.").performScrollTo()
+                shot("$size-05k-quiz-answered")
+            }
+            compose.onAllNodesWithText(if (i == quiz.lastIndex) "See your score" else "Next question").onFirst().performScrollTo().performClick()
+        }
+        waitFor("THIS WEEK'S SCORE")
+        shot("$size-05l-quiz-score")
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        compose.onNodeWithContentDescription("More options").performClick()
         tap("Q Branch: settings and backup")
         shot("$size-06-q-branch")
         scrollTo("Text size", "Safeguarding the files")
@@ -284,6 +336,14 @@ class ScreenshotTest {
         tap("Open your pub passport")
         waitFor("HOLTS PUBS VISITED")
         shot("$size-14-passport")
+        val stamp = androidx.compose.ui.test.hasContentDescription(", stamped ", substring = true)
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(stamp)
+        compose.onAllNodes(stamp).onFirst().performClick()
+        shot("$size-14d-verdict")
+        tap("Cancel")
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Your top pubs"))
+        shot("$size-14c-top-pubs")
+        compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(0)
         tap("  See them on a map")
         compose.mainClock.advanceTimeBy(1_000)
         shot("$size-14b-pub-map")

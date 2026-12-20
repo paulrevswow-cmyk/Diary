@@ -16,7 +16,7 @@ suspend fun AppDatabase.exportBackup(now: Instant = Instant.now(), handicap: Dou
         BackupFile.SayingItem(s.text, added = s.createdAt.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().toString() })
     },
     golf = golfSection(handicap),
-    pubs = pubVisitDao().all().map { BackupFile.PubVisitItem(it.pubKey, it.name, it.date) },
+    pubs = pubVisitDao().all().map { BackupFile.PubVisitItem(it.pubKey, it.name, it.date, it.rating, it.note) },
 )
 
 private suspend fun AppDatabase.golfSection(handicap: Double?): BackupFile.GolfSection {

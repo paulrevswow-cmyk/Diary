@@ -102,6 +102,9 @@ data class PubVisit(
     @ColumnInfo(name = "pub_key") val pubKey: String,
     val name: String,
     val date: String,
+    /** His verdict: 1 to 5 pints, or null if not rated. */
+    val rating: Int? = null,
+    val note: String? = null,
 )
 
 /**

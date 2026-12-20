@@ -51,6 +51,10 @@ fun OpeningTitles(content: @Composable () -> Unit) {
                 Modifier.fillMaxSize().graphicsLayer { alpha = 1f - fade }.background(Spy.Black).clearAndSetSemantics { },
                 contentAlignment = Alignment.Center,
             ) {
+                // December: snow falling past the barrel.
+                if (Festive.snowing(java.time.LocalDate.now())) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { snow(t = 1.5f + p * 1.2f) }
+                }
                 GunBarrel(
                     Modifier.graphicsLayer {
                         val size = 0.55f + 0.45f * turn + 2.5f * fade * fade

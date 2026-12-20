@@ -111,4 +111,26 @@ class MigrationTest {
             db.close()
         }
     }
+
+    @Test
+    fun version5To6KeepsStampsAndAddsVerdicts() = runTest {
+        val n = "migration-test-5.db"
+        helper.createDatabase(n, 5).apply {
+            execSQL("INSERT INTO pub_visit (pub_key, name, date) VALUES ('old-monkey', 'Old Monkey', '2026-12-01')")
+            execSQL("INSERT INTO photo (date, file, added_at) VALUES ('2026-12-01', 'a.jpg', 1)")
+            close()
+        }
+        helper.runMigrationsAndValidate(n, 6, true, *MIGRATIONS).close()
+        val db = Room.databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, AppDatabase::class.java, n)
+            .addMigrations(*MIGRATIONS).build()
+        try {
+            assertEquals(null, db.pubVisitDao().all().single().rating)
+            db.pubVisitDao().setVerdict("old-monkey", 5, "Best in town")
+            assertEquals(5, db.pubVisitDao().all().single().rating)
+            assertEquals("Best in town", db.pubVisitDao().all().single().note)
+            assertEquals("a.jpg", db.photoDao().all().single().file)
+        } finally {
+            db.close()
+        }
+    }
 }

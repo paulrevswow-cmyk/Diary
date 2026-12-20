@@ -244,6 +244,8 @@ private fun PubCard(
                         style = MaterialTheme.typography.bodyLarge,
                         color = if (visit != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
+                    visit?.rating?.let { PintsShown(it, Modifier.padding(top = 2.dp)) }
+                    visit?.note?.let { Text("“$it”", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
                 IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.Close, contentDescription = "Close")
@@ -255,7 +257,7 @@ private fun PubCard(
                     Text(" Directions")
                 }
                 OutlinedButton(onClick = onStamp, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
-                    Text(if (visit != null) "Stamp…" else "Stamp it")
+                    Text(if (visit != null) "Your verdict" else "Stamp it")
                 }
             }
         }

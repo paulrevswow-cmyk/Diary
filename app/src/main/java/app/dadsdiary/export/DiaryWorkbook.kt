@@ -56,9 +56,11 @@ object DiaryWorkbook {
         val pubs = data.pubs.orEmpty().sortedBy { it.date }.takeIf { it.isNotEmpty() }?.let { visits ->
             Sheet(
                 name = "Pub passport",
-                rows = listOf(listOf(Cell.Text("First visit"), Cell.Text("Holts pub"))) +
-                    visits.map { listOf(Cell.Date(LocalDate.parse(it.date)), Cell.Text(it.name)) },
-                widths = listOf(12.0, 40.0),
+                rows = listOf(listOf(Cell.Text("First visit"), Cell.Text("Holts pub"), Cell.Text("Pints (out of 5)"), Cell.Text("Verdict"))) +
+                    visits.map {
+                        listOf(Cell.Date(LocalDate.parse(it.date)), Cell.Text(it.name), num(it.rating), it.note?.let { n -> Cell.Text(n) } ?: Cell.Blank)
+                    },
+                widths = listOf(12.0, 32.0, 14.0, 50.0),
             )
         }
         return listOf(diary, exercise, sayings) + golf(data.golf) + listOfNotNull(pubs)

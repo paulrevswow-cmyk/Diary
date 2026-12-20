@@ -86,6 +86,9 @@ fun DiaryScreen(
     onOpenSettings: () -> Unit,
     onOpenMedals: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenIdCard: () -> Unit = {},
+    onOpenQuiz: () -> Unit = {},
+    onOpenDebrief: () -> Unit = {},
     vm: DiaryViewModel = viewModel(),
 ) {
     val query by vm.query.collectAsStateWithLifecycle()
@@ -94,7 +97,18 @@ fun DiaryScreen(
     val order by vm.order.collectAsStateWithLifecycle()
 
     Column(modifier.fillMaxSize()) {
-        app.dadsdiary.ui.TabHeader("MISSION LOG · THE FILES", "Your files", action = { FilesMenu(onOpenSayings, onOpenMedals, onOpenSettings) })
+        app.dadsdiary.ui.TabHeader("MISSION LOG · THE FILES", "Your files", action = {
+            FilesMenu(
+                listOf(
+                    "The Ste P dossier" to onOpenSayings,
+                    "Commendations: your medals" to onOpenMedals,
+                    "Agent ID card" to onOpenIdCard,
+                    "Q's quiz" to onOpenQuiz,
+                    "Mission debrief: your year" to onOpenDebrief,
+                    "Q Branch: settings and backup" to onOpenSettings,
+                ),
+            )
+        })
         SearchBar(query = query, onQueryChange = vm::setQuery)
         OrderPicker(order, vm::setOrder)
         when (val r = results) {
@@ -149,27 +163,21 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
     }
 }
 
-/** The Ste P dossier, the medals and Q Branch, from the ⋮ at the top of the Files tab. */
+/** The dossier, medals, ID card, quiz, debrief and Q Branch, from the ⋮ at the top of the Files tab. */
 @Composable
-private fun FilesMenu(onOpenSayings: () -> Unit, onOpenMedals: () -> Unit, onOpenSettings: () -> Unit) {
+private fun FilesMenu(items: List<Pair<String, () -> Unit>>) {
     var menuOpen by remember { mutableStateOf(false) }
-        Box {
-            IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More options") }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+    Box {
+        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More options") }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            items.forEach { (label, open) ->
                 DropdownMenuItem(
-                    text = { Text("The Ste P dossier", style = MaterialTheme.typography.bodyLarge) },
-                    onClick = { menuOpen = false; onOpenSayings() },
-                )
-                DropdownMenuItem(
-                    text = { Text("Commendations: your medals", style = MaterialTheme.typography.bodyLarge) },
-                    onClick = { menuOpen = false; onOpenMedals() },
-                )
-                DropdownMenuItem(
-                    text = { Text("Q Branch: settings and backup", style = MaterialTheme.typography.bodyLarge) },
-                    onClick = { menuOpen = false; onOpenSettings() },
+                    text = { Text(label, style = MaterialTheme.typography.bodyLarge) },
+                    onClick = { menuOpen = false; open() },
                 )
             }
         }
+    }
 }
 
 /** Newest first or oldest first: applies to the list and to search results. */

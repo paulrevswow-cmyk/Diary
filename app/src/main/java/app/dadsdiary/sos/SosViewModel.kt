@@ -57,6 +57,7 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
 
     fun stamp(pub: Pub, date: LocalDate = LocalDate.now()) {
         _justStamped.value = pub.key
+        app.dadsdiary.sound.SoundEffects.play(getApplication(), app.dadsdiary.sound.Sfx.Stamp)
         AppScope.launch {
             visitDao.insert(PubVisit(pubKey = pub.key, name = pub.name, date = date.toString()))
         }
@@ -65,6 +66,11 @@ class SosViewModel(app: Application) : AndroidViewModel(app) {
     fun unstamp(pub: Pub) {
         if (_justStamped.value == pub.key) _justStamped.value = null
         AppScope.launch { visitDao.delete(pub.key) }
+    }
+
+    /** His verdict on a stamped pub: 1 to 5 pints (null to clear) and a note. */
+    fun setVerdict(pub: Pub, rating: Int?, note: String?) {
+        AppScope.launch { visitDao.setVerdict(pub.key, rating, note?.trim()?.takeIf { it.isNotEmpty() }) }
     }
 
     fun hasPermission() = finder.hasPermission()

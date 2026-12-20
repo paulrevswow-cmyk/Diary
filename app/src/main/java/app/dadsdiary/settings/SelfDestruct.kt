@@ -77,8 +77,14 @@ fun QBranchEmblem(modifier: Modifier = Modifier) {
 @Composable
 private fun SelfDestruct(onDone: () -> Unit) {
     var count by remember { mutableIntStateOf(5) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) {
-        while (count > 0) { delay(1_000); count-- }
+        while (count > 0) {
+            app.dadsdiary.sound.SoundEffects.play(context, app.dadsdiary.sound.Sfx.Beep)
+            delay(1_000)
+            count--
+        }
+        app.dadsdiary.sound.SoundEffects.play(context, app.dadsdiary.sound.Sfx.Boom)
     }
     val flash by rememberInfiniteTransition(label = "alarm").animateFloat(
         initialValue = 0.35f, targetValue = 0.85f,

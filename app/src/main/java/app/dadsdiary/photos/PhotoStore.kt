@@ -59,16 +59,28 @@ class PhotoStore(context: Context) {
 
     /** Copies the picture at [uri] onto [date]'s report. False if it couldn't be read. */
     suspend fun add(date: LocalDate, uri: Uri): Boolean = withContext(Dispatchers.IO) {
-        val bitmap = runCatching { readUpright(uri) }.getOrNull() ?: return@withContext false
-        dir.mkdirs()
         val name = UUID.randomUUID().toString() + ".jpg"
         val out = File(dir, name)
+        if (!saveUpright(uri, out)) return@withContext false
         try {
-            out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
             dao.insert(Photo(date = date.toString(), file = name, addedAt = System.currentTimeMillis()))
             true
         } catch (e: Exception) {
             out.delete()
+            false
+        }
+    }
+
+    /** Saves the picture at [uri] to [dest] as a JPEG, upright and at most [maxSide] across. */
+    suspend fun saveUpright(uri: Uri, dest: File, maxSide: Int = PhotoSizes.MAX_SIDE): Boolean = withContext(Dispatchers.IO) {
+        val bitmap = runCatching { readUpright(uri, maxSide) }.getOrNull() ?: return@withContext false
+        dest.parentFile?.mkdirs()
+        try {
+            dest.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+            forget(dest)
+            true
+        } catch (e: Exception) {
+            dest.delete()
             false
         } finally {
             bitmap.recycle()
@@ -78,16 +90,16 @@ class PhotoStore(context: Context) {
     suspend fun delete(photo: Photo) = withContext(Dispatchers.IO) {
         dao.delete(photo.id)
         file(photo).delete()
-        cache.snapshot().keys.filter { it.startsWith(photo.file) }.forEach { cache.remove(it) }
+        forget(file(photo))
     }
 
-    private fun readUpright(uri: Uri): Bitmap? {
+    private fun readUpright(uri: Uri, maxSide: Int): Bitmap? {
         val resolver = app.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         val opts = BitmapFactory.Options().apply {
-            inSampleSize = PhotoSizes.sampleSize(bounds.outWidth, bounds.outHeight, PhotoSizes.MAX_SIDE)
+            inSampleSize = PhotoSizes.sampleSize(bounds.outWidth, bounds.outHeight, maxSide)
         }
         val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
         val turn = runCatching {
@@ -95,7 +107,7 @@ class PhotoStore(context: Context) {
                 PhotoSizes.rotation(ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL))
             }
         }.getOrNull() ?: 0
-        val (w, h) = PhotoSizes.fit(decoded.width, decoded.height, PhotoSizes.MAX_SIDE)
+        val (w, h) = PhotoSizes.fit(decoded.width, decoded.height, maxSide)
         if (turn == 0 && w == decoded.width && h == decoded.height) return decoded
         val m = Matrix().apply {
             postScale(w.toFloat() / decoded.width, h.toFloat() / decoded.height)
@@ -107,6 +119,11 @@ class PhotoStore(context: Context) {
     }
 
     companion object {
+        /** Drops any cached copies of [file], after it's been replaced or removed. */
+        fun forget(file: File) {
+            cache.snapshot().keys.filter { it.startsWith(file.name + "@") }.forEach { cache.remove(it) }
+        }
+
         // Recently shown pictures, by file and size, so scrolling back and forth doesn't reload them.
         private val cache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
             override fun sizeOf(key: String, value: Bitmap) = value.byteCount

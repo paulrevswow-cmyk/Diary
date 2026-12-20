@@ -23,7 +23,14 @@ data class BackupFile(
     val pubs: List<PubVisitItem>? = null,
 ) {
     @Serializable
-    data class PubVisitItem(val key: String, val name: String, val date: String)
+    data class PubVisitItem(
+        val key: String,
+        val name: String,
+        val date: String,
+        /** 1 to 5 pints; left out if not rated. */
+        val rating: Int? = null,
+        val note: String? = null,
+    )
 
     @Serializable
     data class DiaryItem(val date: String, val text: String)
@@ -108,7 +115,10 @@ data class BackupFile(
             require(file.format == FORMAT) { "This isn't a diary file the app recognises." }
             require(file.version <= VERSION) { "This file was made by a newer version of the app." }
             file.diary.forEach { require(isoDate.matches(it.date)) { "Bad diary date: ${it.date}" } }
-            file.pubs?.forEach { require(isoDate.matches(it.date)) { "Bad pub visit date: ${it.date}" } }
+            file.pubs?.forEach {
+                require(isoDate.matches(it.date)) { "Bad pub visit date: ${it.date}" }
+                require(it.rating == null || it.rating in 1..5) { "Bad pub rating: ${it.rating}" }
+            }
             file.sayings.forEach { s -> s.added?.let { require(isoDate.matches(it)) { "Bad saying date: $it" } } }
             file.swims.forEach {
                 require(isoDate.matches(it.date)) { "Bad swim date: ${it.date}" }

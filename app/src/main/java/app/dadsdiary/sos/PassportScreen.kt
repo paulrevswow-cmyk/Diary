@@ -39,6 +39,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.outlined.SportsBar
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
@@ -106,11 +111,12 @@ fun PassportScreen(vm: SosViewModel, onBack: () -> Unit, modifier: Modifier = Mo
                 // Three stamps to a row, like a passport page.
                 items(stamped.chunked(3), key = { row -> "stamps:" + row.first().first.key }) { row ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
-                        row.forEach { (pub, visit) -> Stamp(pub, visit, fresh = pub.key == justStamped, modifier = Modifier.weight(1f)) }
+                        row.forEach { (pub, visit) -> Stamp(pub, visit, fresh = pub.key == justStamped, onClick = { asking = pub.key }, modifier = Modifier.weight(1f)) }
                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
+            item(key = "top") { TopPubs(visits) }
             item(key = "list-title") {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionTitle("Every Holts pub")
@@ -138,22 +144,114 @@ fun PassportScreen(vm: SosViewModel, onBack: () -> Unit, modifier: Modifier = Mo
                 dismissButton = { TextButton(onClick = { asking = null }) { Text("Cancel") } },
             )
         } else {
-            SpyAlertDialog(
-                onDismissRequest = { asking = null },
-                title = { Text(pub.name) },
-                text = {
-                    Text(
-                        "Stamped on ${LocalDate.parse(visit.date).longText()}. Take the stamp out of your passport?",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                },
-                confirmButton = { TextButton(onClick = { asking = null }) { Text("Keep it") } },
-                dismissButton = {
-                    TextButton(onClick = { vm.unstamp(pub); asking = null }) {
-                        Text("Remove the stamp", color = MaterialTheme.colorScheme.error)
-                    }
-                },
+            VerdictDialog(
+                pub, visit,
+                onSave = { rating, note -> vm.setVerdict(pub, rating, note); asking = null },
+                onRemove = { vm.unstamp(pub); asking = null },
+                onDismiss = { asking = null },
             )
+        }
+    }
+}
+
+/** His verdict on a pub he's stamped: pints out of 5 and a note, or take the stamp out. */
+@Composable
+private fun VerdictDialog(pub: Pub, visit: PubVisit, onSave: (Int?, String?) -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
+    var rating by rememberSaveable(pub.key) { mutableStateOf(visit.rating) }
+    var note by rememberSaveable(pub.key) { mutableStateOf(visit.note.orEmpty()) }
+    var confirmRemove by rememberSaveable(pub.key) { mutableStateOf(false) }
+    if (confirmRemove) {
+        SpyAlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text("Take the stamp out?") },
+            text = { Text("The ${pub.name} comes out of your passport, verdict and all.", style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = { TextButton(onClick = { confirmRemove = false }) { Text("Keep it") } },
+            dismissButton = { TextButton(onClick = onRemove) { Text("Take it out", color = MaterialTheme.colorScheme.error) } },
+        )
+        return
+    }
+    SpyAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(pub.name) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Stamped on ${LocalDate.parse(visit.date).longText()}.", style = MaterialTheme.typography.bodyLarge)
+                Text("YOUR VERDICT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Pints(rating, onRate = { rating = if (rating == it) null else it })
+                Text(
+                    rating?.let { "$it out of 5 pints. Tap again to clear." } ?: "Tap the pints to rate it.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text("A note (if you like)", style = MaterialTheme.typography.bodyLarge)
+                // A fixed width: a stretching text box in a dialog trips up the screen tests.
+                androidx.compose.material3.OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(120) },
+                    modifier = Modifier.width(220.dp),
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    placeholder = { Text("Best Bitter in Bolton") },
+                    maxLines = 3,
+                )
+                TextButton(onClick = { confirmRemove = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Take the stamp out", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(rating, note) }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Five pint glasses to tap: gold up to the rating, outlined after. */
+@Composable
+private fun Pints(rating: Int?, onRate: (Int) -> Unit) {
+    Row {
+        (1..5).forEach { n ->
+            val on = rating != null && n <= rating
+            androidx.compose.material3.IconButton(onClick = { onRate(n) }, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    if (on) Icons.Filled.SportsBar else Icons.Outlined.SportsBar,
+                    contentDescription = "$n out of 5" + if (rating == n) ", chosen" else "",
+                    tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.size(32.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Small gold pints for a rating, for lists. */
+@Composable
+fun PintsShown(rating: Int, modifier: Modifier = Modifier) {
+    Row(modifier.clearAndSetSemantics { contentDescription = "$rating out of 5 pints" }) {
+        (1..5).forEach { n ->
+            Icon(
+                if (n <= rating) Icons.Filled.SportsBar else Icons.Outlined.SportsBar,
+                contentDescription = null,
+                tint = if (n <= rating) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** His best-rated pubs: up to five, highest first (earliest visit first on a tie). */
+@Composable
+private fun TopPubs(visits: List<PubVisit>) {
+    val top = visits.filter { it.rating != null }.sortedWith(compareByDescending<PubVisit> { it.rating }.thenBy { it.date }).take(5)
+    if (top.isEmpty()) return
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionTitle("Your top pubs")
+        top.forEachIndexed { i, v ->
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.semantics(mergeDescendants = true) { }) {
+                Text("${i + 1}", style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(24.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(v.name, style = MaterialTheme.typography.titleMedium)
+                    PintsShown(v.rating ?: 0)
+                    v.note?.let { Text("“$it”", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+            }
         }
     }
 }
@@ -183,7 +281,7 @@ private fun Tally(done: Int, of: Int) {
 
 /** A round gold passport stamp: the pub's initials, slightly tilted, with its name and date underneath. */
 @Composable
-private fun Stamp(pub: Pub, visit: PubVisit, fresh: Boolean, modifier: Modifier = Modifier) {
+private fun Stamp(pub: Pub, visit: PubVisit, fresh: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val scale = remember { Animatable(if (fresh) 1.8f else 1f) }
     val fade = remember { Animatable(if (fresh) 0f else 1f) }
     LaunchedEffect(fresh) {
@@ -195,7 +293,10 @@ private fun Stamp(pub: Pub, visit: PubVisit, fresh: Boolean, modifier: Modifier 
     val gold = MaterialTheme.colorScheme.primary
     val date = LocalDate.parse(visit.date)
     Column(
-        modifier.padding(4.dp).clearAndSetSemantics { contentDescription = "${pub.name}, stamped ${date.longText()}" },
+        modifier.clickable(onClick = onClick).padding(4.dp).clearAndSetSemantics {
+            contentDescription = "${pub.name}, stamped ${date.longText()}" + (visit.rating?.let { ", $it out of 5 pints" } ?: "")
+            onClick(label = "Your verdict") { onClick(); true }
+        },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(

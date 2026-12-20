@@ -13,6 +13,7 @@ import app.dadsdiary.medals.Medal
 import app.dadsdiary.medals.Medals
 import app.dadsdiary.medals.earnedMedals
 import java.time.LocalDate
+import app.dadsdiary.agent.Debrief
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -83,6 +84,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val all = seenMedals.value + medals.value.orEmpty().keys
         prefs.edit { putStringSet(KEY_MEDALS_SEEN, all) }
         seenMedals.value = all
+    }
+
+    private val _showChristmasCard = MutableStateFlow(
+        Festive.cardDay(LocalDate.now()) && !prefs.getBoolean("christmas_card_${LocalDate.now().year}", false),
+    )
+    /** HQ's Christmas card, once a year between Christmas Eve and Boxing Day. */
+    val showChristmasCard: StateFlow<Boolean> = _showChristmasCard.asStateFlow()
+
+    fun christmasCardSeen() {
+        prefs.edit { putBoolean("christmas_card_${LocalDate.now().year}", true) }
+        _showChristmasCard.value = false
+    }
+
+    private val _debriefReady = MutableStateFlow(
+        Debrief.announceYear(LocalDate.now())?.takeUnless { prefs.getBoolean("debrief_seen_$it", false) },
+    )
+    /** The year whose debrief is ready to announce (from New Year's Eve through January), once. */
+    val debriefReady: StateFlow<Int?> = _debriefReady.asStateFlow()
+
+    fun debriefSeen() {
+        _debriefReady.value?.let { y -> prefs.edit { putBoolean("debrief_seen_$y", true) } }
+        _debriefReady.value = null
     }
 
     private val _importState = MutableStateFlow<ImportState>(ImportState.Idle)

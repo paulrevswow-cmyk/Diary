@@ -35,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -114,6 +116,22 @@ fun SettingsScreen(
                 }
             }
             Text("Bright is easier to read outdoors in sunshine.", style = MaterialTheme.typography.bodyMedium)
+
+            HorizontalDivider()
+            Section("Sound effects")
+            val sounds by vm.settings.soundEffects.collectAsStateWithLifecycle()
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    .toggleable(value = sounds, role = Role.Switch) {
+                        vm.settings.setSoundEffects(it)
+                        if (it) app.dadsdiary.sound.SoundEffects.play(context, app.dadsdiary.sound.Sfx.Stamp)
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Stamps, fanfares and ricochets", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                androidx.compose.material3.Switch(checked = sounds, onCheckedChange = null)
+            }
+            Text("Never while the phone is on silent or vibrate.", style = MaterialTheme.typography.bodyMedium)
 
             HorizontalDivider()
             Section("Training")

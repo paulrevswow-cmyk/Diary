@@ -23,6 +23,7 @@ object Codename {
     )
 
     fun of(date: LocalDate): String {
+        app.dadsdiary.ui.Festive.codename(date)?.let { return it }
         val d = date.toEpochDay()
         val adjective = ADJECTIVES[Math.floorMod(d * 17, ADJECTIVES.size.toLong()).toInt()]
         val noun = NOUNS[Math.floorMod(d * 23, NOUNS.size.toLong()).toInt()]

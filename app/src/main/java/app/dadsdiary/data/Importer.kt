@@ -16,7 +16,7 @@ suspend fun AppDatabase.replaceAllWith(file: BackupFile, now: Long = System.curr
         golfDao().deleteAllRounds()
         golfDao().deleteAllCourses()
         pubVisitDao().deleteAll()
-        pubVisitDao().insertAll(file.pubs.orEmpty().map { PubVisit(pubKey = it.key, name = it.name, date = it.date) })
+        pubVisitDao().insertAll(file.pubs.orEmpty().map { PubVisit(pubKey = it.key, name = it.name, date = it.date, rating = it.rating, note = it.note) })
         diaryDao().insertAll(file.diary.map { DiaryEntry(date = it.date, text = it.text, createdAt = now, updatedAt = now) })
         swimDao().insertAll(file.swims.map { Swim(date = it.date, metres = it.metres, lengths = it.lengths, poolMetres = it.poolMetres, note = it.note) })
         // A saying keeps the day it was added; 0 marks one from before (the spreadsheet's), so it

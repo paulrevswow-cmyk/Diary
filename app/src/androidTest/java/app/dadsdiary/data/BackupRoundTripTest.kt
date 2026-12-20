@@ -66,7 +66,7 @@ class BackupRoundTripTest {
             ),
             pubs = listOf(
                 BackupFile.PubVisitItem("old-monkey", "Old Monkey", "2026-11-01"),
-                BackupFile.PubVisitItem("ape-apple", "Ape & Apple", "2026-12-05"),
+                BackupFile.PubVisitItem("ape-apple", "Ape & Apple", "2026-12-05", rating = 4, note = "Good Bitter"),
             ),
         )
         db.replaceAllWith(original)

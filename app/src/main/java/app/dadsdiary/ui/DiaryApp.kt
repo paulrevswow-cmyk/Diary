@@ -51,12 +51,16 @@ import app.dadsdiary.settings.SettingsScreen
 import androidx.activity.compose.BackHandler
 import app.dadsdiary.today.TodayScreen
 import app.dadsdiary.medals.MedalsScreen
+import app.dadsdiary.agent.DebriefReadyDialog
+import app.dadsdiary.agent.DebriefScreen
+import app.dadsdiary.agent.IdCardScreen
+import app.dadsdiary.agent.QuizScreen
 import app.dadsdiary.medals.NewMedalsDialog
 import app.dadsdiary.today.TodayViewModel
 import java.text.NumberFormat
 
 /** Screens opened from the Diary tab's menu, shown in place of the tab's content. */
-private enum class Overlay { Sayings, Settings, Medals }
+private enum class Overlay { Sayings, Settings, Medals, IdCard, Quiz, Debrief }
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     Today("Report", Icons.Filled.EditNote),
@@ -147,6 +151,9 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
                 Overlay.Sayings.name -> SayingsScreen(onBack = { overlay = null }, modifier = Modifier.padding(padding))
                 Overlay.Settings.name -> SettingsScreen(onBack = { overlay = null }, onRestore = loadFile, modifier = Modifier.padding(padding))
                 Overlay.Medals.name -> MedalsScreen(medals.orEmpty(), onBack = { overlay = null }, modifier = Modifier.padding(padding))
+                Overlay.IdCard.name -> IdCardScreen(onBack = { overlay = null }, modifier = Modifier.padding(padding))
+                Overlay.Quiz.name -> QuizScreen(onBack = { overlay = null }, modifier = Modifier.padding(padding))
+                Overlay.Debrief.name -> DebriefScreen(onBack = { overlay = null }, modifier = Modifier.padding(padding))
                 else -> tabState.SaveableStateProvider(screen) {
                 when (Tab.valueOf(screen.removePrefix("tab:"))) {
                     Tab.Today -> TodayScreen(
@@ -166,6 +173,9 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
                         onOpenSayings = { overlay = Overlay.Sayings },
                         onOpenSettings = { overlay = Overlay.Settings },
                         onOpenMedals = { overlay = Overlay.Medals },
+                        onOpenIdCard = { overlay = Overlay.IdCard },
+                        onOpenQuiz = { overlay = Overlay.Quiz },
+                        onOpenDebrief = { overlay = Overlay.Debrief },
                         modifier = Modifier.padding(padding),
                     )
                 }
@@ -196,7 +206,17 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
     // New medals are announced once nothing else is on screen.
     val newMedals by vm.newMedals.collectAsStateWithLifecycle()
     val quiet = counts?.let { !(it.isEmpty && !setUpDone) } == true && !showWhatsNew && !confirmReplace && importState is ImportState.Idle
-    if (quiet && newMedals.isNotEmpty()) {
+    val christmasCard by vm.showChristmasCard.collectAsStateWithLifecycle()
+    val debriefYear by vm.debriefReady.collectAsStateWithLifecycle()
+    if (quiet && christmasCard) {
+        ChristmasCard(onDismiss = vm::christmasCardSeen)
+    } else if (quiet && debriefYear != null) {
+        DebriefReadyDialog(
+            debriefYear!!,
+            onOpen = { vm.debriefSeen(); overlay = Overlay.Debrief },
+            onDismiss = vm::debriefSeen,
+        )
+    } else if (quiet && newMedals.isNotEmpty()) {
         NewMedalsDialog(
             newMedals,
             onOpen = { vm.medalsSeen(); overlay = Overlay.Medals },

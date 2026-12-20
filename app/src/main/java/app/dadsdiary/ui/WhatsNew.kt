@@ -16,13 +16,14 @@ import androidx.compose.ui.unit.dp
  * anyone having to tell him. To announce more, add to [ITEMS] and raise [VERSION] by one.
  */
 object WhatsNew {
-    const val VERSION = 6
+    const val VERSION = 7
 
     val ITEMS = listOf(
-        "Photos: add pictures to any day's report, with the camera or from your phone. Tap one to see it full size.",
-        "Holts pub map: on your pub passport, tap See them on a map. Stamped pubs are solid gold; tap a pub for directions.",
-        "Tap a medal you've earned to see what it was for.",
-        "Pub passport, the long swim round the Irish Sea, commendations, golf fanfares and daily codenames, if you haven't found them yet.",
+        "Agent ID card: your photo, codename, rank and figures on a spy pass. In the ⋮ menu on Files; send it as a picture.",
+        "Q's quiz: five questions a week from your own files. Pass to keep your winning streak.",
+        "Mission debrief: your year in one top-secret file, ready for the family from New Year's Eve.",
+        "Pub verdicts: tap a stamp in your pub passport to give it up to 5 pints and a note. Your top pubs are listed.",
+        "Sound effects for stamps, fanfares and ricochets: turn them on in Q Branch. And watch out for snow in December.",
     )
 
     /** Only after an update: a new install has nothing to compare with. */

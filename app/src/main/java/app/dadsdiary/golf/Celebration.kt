@@ -74,7 +74,12 @@ fun CelebrationBurst(celebration: Celebration, seq: Int, onDone: () -> Unit, mod
     val pop = remember(seq) { Animatable(0.3f) }
     val rays = remember(seq) { Animatable(0f) }
     val fade = remember(seq) { Animatable(1f) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(seq) {
+        app.dadsdiary.sound.SoundEffects.play(
+            context,
+            if (celebration == Celebration.HoleInOne || celebration == Celebration.Albatross) app.dadsdiary.sound.Sfx.BigFanfare else app.dadsdiary.sound.Sfx.Fanfare,
+        )
         launch { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
         launch { rays.animateTo(1f, tween(900, easing = LinearEasing)) }
         delay(if (celebration == Celebration.HoleInOne) 2_600 else 1_600)

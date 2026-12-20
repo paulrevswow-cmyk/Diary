@@ -194,6 +194,8 @@ private fun MedalTile(medal: Medal, won: Boolean, date: LocalDate?, modifier: Mo
 /** "Commendation awarded": shown when medals have been earned since Dad last looked. */
 @Composable
 fun NewMedalsDialog(medals: List<Medal>, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { app.dadsdiary.sound.SoundEffects.play(context, app.dadsdiary.sound.Sfx.Fanfare) }
     val shown = medals.take(6)
     SpyAlertDialog(
         onDismissRequest = onDismiss,

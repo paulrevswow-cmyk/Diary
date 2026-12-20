@@ -203,6 +203,9 @@ interface PubVisitDao {
     @Query("DELETE FROM pub_visit WHERE pub_key = :key")
     suspend fun delete(key: String)
 
+    @Query("UPDATE pub_visit SET rating = :rating, note = :note WHERE pub_key = :key")
+    suspend fun setVerdict(key: String, rating: Int?, note: String?)
+
     @Query("DELETE FROM pub_visit")
     suspend fun deleteAll()
 }
