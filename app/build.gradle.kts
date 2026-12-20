@@ -114,6 +114,10 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.kotlinx.serialization.json)
+    // The Holts pub map: OpenStreetMap tiles, no account or key needed.
+    implementation(libs.osmdroid)
+    // Photos: which way up a picture was taken.
+    implementation(libs.androidx.exifinterface)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     if (screenshots) {

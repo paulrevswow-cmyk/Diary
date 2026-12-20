@@ -103,3 +103,15 @@ data class PubVisit(
     val name: String,
     val date: String,
 )
+
+/**
+ * A photo on a day's report. The picture itself is a file in the app's own storage
+ * (see PhotoStore); [file] is its name there. Photos aren't in the backup file.
+ */
+@Entity(tableName = "photo", indices = [Index(value = ["date"])])
+data class Photo(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val date: String,
+    val file: String,
+    @ColumnInfo(name = "added_at") val addedAt: Long,
+)

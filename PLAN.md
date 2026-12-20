@@ -197,6 +197,12 @@ saying(id PK, text TEXT, position INTEGER, created_at)
 - **Hidden extra**: tapping the gun-barrel emblem at the foot of Q Branch seven times starts a self-destruct countdown, which turns out to be a joke. Nothing is changed. Not in the guide or What's new, on purpose.
 - The printed field guide is left as it was: both pages are full, and even one more line pushes it to a third page. What's new tells him about these instead.
 
+### Photos and the pub map (added after the fun extras)
+- **Photos on reports**: under the swim row on the Report page, "No photos. Tap to add one." (or a row of thumbnails with a + at the end). Add one with the camera, or up to 10 at a time from the phone's own photo picker (no permission needed). Tap a thumbnail to see it full screen: swipe between them, pinch or double-tap to zoom, and the bin button removes one (after asking).
+  - Each picture is copied into the app's storage, shrunk to 2048 pixels on the longest side and turned the right way up, so it stays even if the original is deleted. Camera photos on Android 10+ are also kept full size in the phone's Pictures, in a "Mission Log" album, so they're backed up with his other photos.
+  - Kept in a new `photo` table (database version 5). **Not in the backup file or the spreadsheet**: they'd make the file far too big to email. Phone-to-phone transfer brings them across; Google's own cloud backup doesn't (it stops at 25 MB), and a photo whose picture didn't come back is simply not shown. Restoring a backup leaves photos alone.
+- **Holts pub map**: Pub passport → See them on a map. All the pubs on an OpenStreetMap map (dark map in the dark look), stamped ones solid gold, unstamped ringed, and a blue dot for him. Big + / − buttons, "Show where I am" and "Show all the pubs". Tapping a pub shows its name, distance and town, whether it's stamped, and buttons for directions and stamping. Uses osmdroid (no account or key); tiles come from tile.openstreetmap.org and are cached on the phone. The list on the passport page stays for TalkBack, since map pins can't be read out.
+
 ## 6. Importing the starting data
 
 **Chosen approach: convert on a computer, load the file in the app.**

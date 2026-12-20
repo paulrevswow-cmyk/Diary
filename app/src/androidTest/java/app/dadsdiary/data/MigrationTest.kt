@@ -89,4 +89,26 @@ class MigrationTest {
             db.close()
         }
     }
+
+    @Test
+    fun version4To5KeepsEverythingAndAddsPhotos() = runTest {
+        val n = "migration-test-4.db"
+        helper.createDatabase(n, 4).apply {
+            execSQL("INSERT INTO diary_entry (date, text, created_at, updated_at) VALUES ('2026-12-01', 'Pint at the Old Monkey', 1, 1)")
+            execSQL("INSERT INTO pub_visit (pub_key, name, date) VALUES ('old-monkey', 'Old Monkey', '2026-12-01')")
+            close()
+        }
+        helper.runMigrationsAndValidate(n, 5, true, *MIGRATIONS).close()
+        val db = Room.databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, AppDatabase::class.java, n)
+            .addMigrations(*MIGRATIONS).build()
+        try {
+            assertEquals("Pint at the Old Monkey", db.diaryDao().getByDate("2026-12-01")?.text)
+            assertEquals("old-monkey", db.pubVisitDao().all().single().pubKey)
+            db.photoDao().insert(Photo(date = "2026-12-01", file = "a.jpg", addedAt = 2))
+            db.photoDao().insert(Photo(date = "2026-12-01", file = "b.jpg", addedAt = 1))
+            assertEquals(listOf("b.jpg", "a.jpg"), db.photoDao().observeOn("2026-12-01").first().map { it.file })
+        } finally {
+            db.close()
+        }
+    }
 }

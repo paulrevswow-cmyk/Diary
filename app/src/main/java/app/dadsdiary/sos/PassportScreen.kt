@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.SportsBar
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -73,15 +74,27 @@ fun PassportScreen(vm: SosViewModel, onBack: () -> Unit, modifier: Modifier = Mo
     val here by vm.here.collectAsStateWithLifecycle()
     val justStamped by vm.justStamped.collectAsStateWithLifecycle()
     var asking by rememberSaveable { mutableStateOf<String?>(null) }
+    var showMap by rememberSaveable { mutableStateOf(false) }
 
     val all = pubs.orEmpty()
     val stamped = Passport.stamped(all, visits)
     val entries = Passport.entries(all, visits, here?.place)
 
-    Column(modifier.fillMaxSize()) {
+    if (showMap) {
+        PubMapScreen(vm, onStamp = { asking = it.key }, onBack = { showMap = false }, modifier = modifier)
+    } else Column(modifier.fillMaxSize()) {
         ScreenHeader("Pub passport", onBack)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item(key = "count") { Tally(stamped.size, all.size) }
+            item(key = "map") {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { showMap = true },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).heightIn(min = 52.dp),
+                ) {
+                    Icon(Icons.Filled.Map, contentDescription = null)
+                    Text("  See them on a map", style = MaterialTheme.typography.titleMedium)
+                }
+            }
             if (stamped.isEmpty()) {
                 item(key = "empty") {
                     EmptyState(

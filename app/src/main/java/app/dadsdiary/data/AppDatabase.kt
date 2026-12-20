@@ -8,8 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [DiaryEntry::class, DiaryFts::class, Swim::class, Saying::class, GolfCourse::class, GolfRound::class, PubVisit::class],
-    version = 4,
+    entities = [DiaryEntry::class, DiaryFts::class, Swim::class, Saying::class, GolfCourse::class, GolfRound::class, PubVisit::class, Photo::class],
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -18,6 +18,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun sayingDao(): SayingDao
     abstract fun golfDao(): GolfDao
     abstract fun pubVisitDao(): PubVisitDao
+    abstract fun photoDao(): PhotoDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
@@ -59,4 +60,12 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
-val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+/** Version 5 adds photos on reports. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `photo` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `date` TEXT NOT NULL, `file` TEXT NOT NULL, `added_at` INTEGER NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_photo_date` ON `photo` (`date`)")
+    }
+}
+
+val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)

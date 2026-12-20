@@ -248,7 +248,7 @@ private fun Note(content: @Composable () -> Unit) {
 /** Google Maps directions from here to the pub (in the Maps app if it's installed, otherwise the browser). */
 fun directionsUri(pub: Pub): Uri = "https://www.google.com/maps/dir/?api=1&destination=${pub.lat},${pub.lon}".toUri()
 
-private fun directions(context: Context, pub: Pub) {
+internal fun directions(context: Context, pub: Pub) {
     val maps = Intent(Intent.ACTION_VIEW, directionsUri(pub)).setPackage("com.google.android.apps.maps")
     try {
         context.startActivity(maps)

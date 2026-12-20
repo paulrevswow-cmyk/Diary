@@ -22,6 +22,14 @@ import app.dadsdiary.voice.AndroidSpeechEngine
 import app.dadsdiary.voice.DictationSession
 import app.dadsdiary.voice.DictationState
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
+import app.dadsdiary.data.Photo
+import app.dadsdiary.photos.PhotoStore
 import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,6 +60,46 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveSwim(date: LocalDate, swim: DaySwim?) {
         AppScope.launch { swimStore.setDaySwim(date, swim) }
+    }
+
+    val photoStore = PhotoStore(app)
+
+    /** Photos on the day being shown, oldest first. */
+    val photos: StateFlow<List<Photo>> = state.map { it.date }.distinctUntilChanged()
+        .flatMapLatest { date -> db.photoDao().observeOn(date.toString()) }
+        // A photo whose picture didn't come back with a restore is left out.
+        .map { list -> list.filter { photoStore.file(it).exists() } }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _photosAdding = MutableStateFlow(0)
+    /** How many photos are still being copied in. */
+    val photosAdding: StateFlow<Int> = _photosAdding.asStateFlow()
+
+    private val _photoMessage = MutableStateFlow<String?>(null)
+    val photoMessage: StateFlow<String?> = _photoMessage.asStateFlow()
+    fun clearPhotoMessage() { _photoMessage.value = null }
+    fun showPhotoMessage(text: String) { _photoMessage.value = text }
+
+    /** Adds the pictures to [date]'s report; [afterwards] runs once they're in (to tidy a camera file). */
+    fun addPhotos(date: LocalDate, uris: List<Uri>, afterwards: () -> Unit = {}) {
+        if (uris.isEmpty()) return
+        _photosAdding.update { it + uris.size }
+        AppScope.launch {
+            var failed = 0
+            uris.forEach { uri ->
+                if (!photoStore.add(date, uri)) failed++
+                _photosAdding.update { it - 1 }
+            }
+            afterwards()
+            if (failed > 0) {
+                _photoMessage.value = if (failed == 1) "That photo couldn't be added." else "$failed photos couldn't be added."
+            }
+        }
+    }
+
+    fun deletePhoto(photo: Photo) {
+        AppScope.launch { photoStore.delete(photo) }
     }
 
     // Speech arrives on the main thread; each update replaces the entry text, which autosaves.

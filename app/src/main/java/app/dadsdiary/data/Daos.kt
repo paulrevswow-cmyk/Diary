@@ -206,3 +206,21 @@ interface PubVisitDao {
     @Query("DELETE FROM pub_visit")
     suspend fun deleteAll()
 }
+
+@Dao
+interface PhotoDao {
+    @Query("SELECT * FROM photo WHERE date = :date ORDER BY added_at, id")
+    fun observeOn(date: String): Flow<List<Photo>>
+
+    @Query("SELECT * FROM photo ORDER BY date, added_at, id")
+    suspend fun all(): List<Photo>
+
+    @Query("SELECT DISTINCT date FROM photo")
+    fun observeDates(): Flow<List<String>>
+
+    @Insert
+    suspend fun insert(photo: Photo): Long
+
+    @Query("DELETE FROM photo WHERE id = :id")
+    suspend fun delete(id: Long)
+}

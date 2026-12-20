@@ -52,6 +52,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.dadsdiary.ui.PickDateDialog
 import app.dadsdiary.swim.SwimDialog
+import app.dadsdiary.photos.AddPhotoDialog
+import app.dadsdiary.photos.PhotoStrip
+import app.dadsdiary.photos.PhotoViewer
+import app.dadsdiary.photos.rememberPhotoActions
 import app.dadsdiary.swim.describe
 import androidx.compose.material.icons.filled.Pool
 import java.time.Instant
@@ -68,6 +72,15 @@ fun TodayScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val dictation by vm.dictationState.collectAsStateWithLifecycle()
     val swim by vm.swim.collectAsStateWithLifecycle()
+    val photos by vm.photos.collectAsStateWithLifecycle()
+    val photosAdding by vm.photosAdding.collectAsStateWithLifecycle()
+    val photoMessage by vm.photoMessage.collectAsStateWithLifecycle()
+    var addingPhoto by rememberSaveable { mutableStateOf(false) }
+    var viewingPhoto by rememberSaveable { mutableStateOf<Int?>(null) }
+    val photoActions = rememberPhotoActions(
+        onPhotos = { uris, afterwards -> vm.addPhotos(state.date, uris, afterwards) },
+        onProblem = vm::showPhotoMessage,
+    )
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var editingSwim by rememberSaveable { mutableStateOf(false) }
 
@@ -119,6 +132,14 @@ fun TodayScreen(
             onClick = { editingSwim = true },
             modifier = Modifier.padding(top = 8.dp),
         )
+        PhotoStrip(
+            photos = photos,
+            store = vm.photoStore,
+            adding = photosAdding,
+            onAdd = { addingPhoto = true },
+            onOpen = { viewingPhoto = it },
+            modifier = Modifier.padding(top = 8.dp),
+        )
         TalkControls(
             state = dictation,
             enabled = !state.loading,
@@ -139,6 +160,24 @@ fun TodayScreen(
             swimOn = { null },
             onSave = { date, s -> vm.saveSwim(date, s); editingSwim = false },
             onDismiss = { editingSwim = false },
+        )
+    }
+
+    if (addingPhoto) {
+        AddPhotoDialog(
+            onTake = { addingPhoto = false; photoActions.takePhoto() },
+            onChoose = { addingPhoto = false; photoActions.choosePhotos() },
+            onDismiss = { addingPhoto = false },
+        )
+    }
+    viewingPhoto?.let { start ->
+        PhotoViewer(photos, start, vm.photoStore, onDelete = vm::deletePhoto, onClose = { viewingPhoto = null })
+    }
+    photoMessage?.let { m ->
+        app.dadsdiary.ui.SpyAlertDialog(
+            onDismissRequest = vm::clearPhotoMessage,
+            text = { Text(m, style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = vm::clearPhotoMessage) { Text("OK") } },
         )
     }
 

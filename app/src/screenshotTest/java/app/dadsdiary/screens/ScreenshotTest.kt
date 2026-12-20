@@ -25,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.dadsdiary.MainActivity
 import app.dadsdiary.data.AppDatabase
 import app.dadsdiary.data.BackupFile
+import app.dadsdiary.data.Photo
 import app.dadsdiary.data.replaceAllWith
 import app.dadsdiary.golf.GolfPrefs
 import app.dadsdiary.golf.Place
@@ -106,6 +107,24 @@ class ScreenshotTest {
             )
         }
         app.getSharedPreferences("app", 0).edit().putBoolean("set_up_done", true).commit()
+        // Two photos on yesterday's report: a drawn sunset and a green.
+        val photoDir = java.io.File(app.filesDir, "photos").apply { mkdirs() }
+        listOf("sunset" to 0xFFE8A33D.toInt(), "green" to 0xFF3F7D3A.toInt()).forEachIndexed { i, (name, ground) ->
+            val bmp = android.graphics.Bitmap.createBitmap(800, 600, android.graphics.Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(bmp).apply {
+                drawColor(0xFF6FA8DC.toInt())
+                val paint = android.graphics.Paint().apply { color = 0xFFFFE08A.toInt() }
+                drawCircle(560f, 220f, 90f, paint)
+                paint.color = ground
+                drawRect(0f, 380f, 800f, 600f, paint)
+            }
+            java.io.File(photoDir, "$name.jpg").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+            runBlocking {
+                AppDatabase.get(app).photoDao().insert(
+                    Photo(date = LocalDate.now().minusDays(1).toString(), file = "$name.jpg", addedAt = i.toLong()),
+                )
+            }
+        }
         SwimPrefs(app).goals = SwimGoals(week = 2000, month = 8000, year = 100_000)
         GolfPrefs.get(app).apply {
             lastPlace = Place(53.4808, -2.2426) // central Manchester
@@ -181,6 +200,9 @@ class ScreenshotTest {
         compose.onNodeWithContentDescription("Previous day").performClick()
         waitFor("Up early")
         shot("$size-01b-report-filed")
+        compose.onNodeWithContentDescription("Photo 1 of 2").performClick()
+        shot("$size-01c-photo")
+        compose.onNodeWithContentDescription("Close").performClick()
         tap("Today's report")
 
         tap("Files")
@@ -262,6 +284,10 @@ class ScreenshotTest {
         tap("Open your pub passport")
         waitFor("HOLTS PUBS VISITED")
         shot("$size-14-passport")
+        tap("  See them on a map")
+        compose.mainClock.advanceTimeBy(1_000)
+        shot("$size-14b-pub-map")
+        compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
     }
 }

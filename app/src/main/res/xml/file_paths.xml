@@ -2,4 +2,6 @@
 <paths>
     <!-- Excel exports are written here before being shared. -->
     <cache-path name="exports" path="exports/" />
+    <!-- Older phones: the camera saves a new photo here before the app copies it in. -->
+    <cache-path name="camera" path="camera/" />
 </paths>
