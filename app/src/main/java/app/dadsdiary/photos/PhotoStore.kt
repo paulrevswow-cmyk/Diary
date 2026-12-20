@@ -9,6 +9,7 @@ import android.net.Uri
 import android.util.LruCache
 import app.dadsdiary.data.AppDatabase
 import app.dadsdiary.data.Photo
+import app.dadsdiary.data.PhotoDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -50,9 +51,11 @@ object PhotoSizes {
  * Photos on reports. Each picture is copied into the app's own storage, shrunk and turned the
  * right way up, so it stays even if the original is deleted from the phone's gallery.
  */
-class PhotoStore(context: Context) {
+class PhotoStore(
+    context: Context,
+    private val dao: PhotoDao = AppDatabase.get(context.applicationContext).photoDao(),
+) {
     private val app = context.applicationContext
-    private val dao = AppDatabase.get(app).photoDao()
     private val dir = File(app.filesDir, "photos")
 
     fun file(photo: Photo) = File(dir, photo.file)
@@ -95,8 +98,10 @@ class PhotoStore(context: Context) {
 
     private fun readUpright(uri: Uri, maxSide: Int): Bitmap? {
         val resolver = app.contentResolver
+        // Measure it first. (Measuring always gives back no bitmap, so only a missing stream means failure.)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        val measure = resolver.openInputStream(uri) ?: return null
+        measure.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         val opts = BitmapFactory.Options().apply {
             inSampleSize = PhotoSizes.sampleSize(bounds.outWidth, bounds.outHeight, maxSide)
