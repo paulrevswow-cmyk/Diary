@@ -1,6 +1,7 @@
 package app.dadsdiary.today
 
 import android.app.Activity
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
@@ -47,7 +48,8 @@ class TypingTest {
             .putBoolean("debrief_seen_${y - 1}", true)
             .commit()
         // Show the on-screen keyboard even if the emulator has a hardware one.
-        instrumentation.uiAutomation.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1").close()
+        shell("settings put secure show_ime_with_hard_keyboard 1")
+        println("TypingTest: keyboards ${shell("ime list -s").trim()}; default ${shell("settings get secure default_input_method").trim()}")
         scenario = ActivityScenario.launch(MainActivity::class.java)
     }
 
@@ -55,6 +57,12 @@ class TypingTest {
     fun tearDown() {
         scenario?.close()
         AppDatabase.get(context).clearAllTables()
+    }
+
+    /** Runs a shell command on the device and waits for it to finish. */
+    private fun shell(command: String): String {
+        val pipe = instrumentation.uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(pipe).use { it.readBytes().decodeToString() }
     }
 
     private fun activity(): Activity {
@@ -76,10 +84,12 @@ class TypingTest {
 
     @Test
     fun theWordsStayInViewWhileTyping() {
-        compose.waitUntil(15_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil("the report's typing box to appear", 15_000) {
+            compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+        }
         val field = compose.onNode(hasSetTextAction())
         field.performClick()
-        compose.waitUntil(15_000) { keyboardTop() != null }
+        compose.waitUntil("the on-screen keyboard to open", 15_000) { keyboardTop() != null }
         field.performTextInput("Golf with Dave, lost 3 balls / Pint in the Wellington")
         compose.waitForIdle()
         Thread.sleep(500) // let the page settle around the keyboard
