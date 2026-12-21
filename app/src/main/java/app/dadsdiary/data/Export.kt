@@ -17,6 +17,7 @@ suspend fun AppDatabase.exportBackup(now: Instant = Instant.now(), handicap: Dou
     },
     golf = golfSection(handicap),
     pubs = pubVisitDao().all().map { BackupFile.PubVisitItem(it.pubKey, it.name, it.date, it.rating, it.note) },
+    weather = weatherDao().all().map { BackupFile.WeatherItem(it.date, it.code, it.highC, it.lowC, it.rainMm) },
 )
 
 private suspend fun AppDatabase.golfSection(handicap: Double?): BackupFile.GolfSection {

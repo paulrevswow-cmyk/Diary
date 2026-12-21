@@ -149,6 +149,13 @@ fun DebriefDossier(d: Debrief, agent: String, codename: String, modifier: Modifi
                 if (d.longestRun > 1) Line("Longest run: ${d.longestRun} days in a row")
             }
         }
+        if (d.weatherDays > 0) {
+            Section("CONDITIONS IN THE FIELD") {
+                Big("${d.wetDays} wet ${if (d.wetDays == 1) "day" else "days"} out of ${d.weatherDays}")
+                d.hottest?.let { Line("Hottest: ${kotlin.math.round(it.highC).toInt()}°C on ${LocalDate.parse(it.date).format(day)}") }
+                d.coldest?.let { Line("Coldest: ${kotlin.math.round(it.lowC).toInt()}°C on ${LocalDate.parse(it.date).format(day)}") }
+            }
+        }
         if (d.swims > 0) {
             Section("TRAINING") {
                 Big("${n.format(d.swims)} ${if (d.swims == 1) "swim" else "swims"} · ${km(d.metres)} km")

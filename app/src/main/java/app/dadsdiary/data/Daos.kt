@@ -227,3 +227,28 @@ interface PhotoDao {
     @Query("DELETE FROM photo WHERE id = :id")
     suspend fun delete(id: Long)
 }
+
+@Dao
+interface WeatherDao {
+    @Query("SELECT * FROM weather WHERE date = :date")
+    fun observeOn(date: String): Flow<DayWeather?>
+
+    @Query("SELECT * FROM weather WHERE date = :date")
+    suspend fun get(date: String): DayWeather?
+
+    @Query("SELECT * FROM weather ORDER BY date")
+    fun observeAll(): Flow<List<DayWeather>>
+
+    @Query("SELECT * FROM weather ORDER BY date")
+    suspend fun all(): List<DayWeather>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(days: List<DayWeather>)
+
+    /** Days with a report but no weather yet, oldest first. */
+    @Query("SELECT date FROM diary_entry WHERE date NOT IN (SELECT date FROM weather) ORDER BY date")
+    suspend fun reportDatesWithout(): List<String>
+
+    @Query("DELETE FROM weather")
+    suspend fun deleteAll()
+}

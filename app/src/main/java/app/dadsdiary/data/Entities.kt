@@ -118,3 +118,18 @@ data class Photo(
     val file: String,
     @ColumnInfo(name = "added_at") val addedAt: Long,
 )
+
+/**
+ * The day's weather where he was, filed with the report (see weather.WeatherKeeper). [code] is
+ * the WMO weather code; temperatures are the day's high and low in °C.
+ */
+@Entity(tableName = "weather")
+data class DayWeather(
+    @PrimaryKey val date: String,
+    val code: Int,
+    @ColumnInfo(name = "high_c") val highC: Double,
+    @ColumnInfo(name = "low_c") val lowC: Double,
+    @ColumnInfo(name = "rain_mm") val rainMm: Double? = null,
+    /** When it was fetched: before the day ended, it's that day's forecast. */
+    @ColumnInfo(name = "fetched_at") val fetchedAt: Long,
+)

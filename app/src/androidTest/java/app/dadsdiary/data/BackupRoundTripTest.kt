@@ -68,6 +68,10 @@ class BackupRoundTripTest {
                 BackupFile.PubVisitItem("old-monkey", "Old Monkey", "2026-11-01"),
                 BackupFile.PubVisitItem("ape-apple", "Ape & Apple", "2026-12-05", rating = 4, note = "Good Bitter"),
             ),
+            weather = listOf(
+                BackupFile.WeatherItem("2017-08-19", 61, 18.5, 11.25, 2.4),
+                BackupFile.WeatherItem("2025-06-12", 0, 24.0, 12.0),
+            ),
         )
         db.replaceAllWith(original)
         val exported = db.exportBackup(Instant.parse("2026-12-15T10:00:00Z"), handicap = 18.4)

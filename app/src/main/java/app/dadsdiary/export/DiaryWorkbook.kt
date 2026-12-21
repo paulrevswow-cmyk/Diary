@@ -16,14 +16,20 @@ object DiaryWorkbook {
     fun sheets(data: BackupFile): List<Sheet> {
         fun day(date: LocalDate) = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.UK)
 
+        // The weather goes in a fourth column, after his own three, when there is any.
+        val weather = data.weather.orEmpty().associateBy { it.date }
+        val withWeather = weather.isNotEmpty()
         val diary = Sheet(
             name = "Diary",
-            rows = listOf(listOf(Cell.Text("Date"), Cell.Text("Day"), Cell.Text("My Diary Entry"))) +
+            rows = listOf(listOf(Cell.Text("Date"), Cell.Text("Day"), Cell.Text("My Diary Entry")) + if (withWeather) listOf(Cell.Text("Weather")) else emptyList()) +
                 data.diary.sortedBy { it.date }.map {
                     val d = LocalDate.parse(it.date)
-                    listOf(Cell.Date(d), Cell.Text(day(d)), Cell.Text(it.text))
+                    val w = weather[it.date]?.let { x ->
+                        app.dadsdiary.weather.Weather.line(app.dadsdiary.data.DayWeather(x.date, x.code, x.highC, x.lowC, x.rainMm, 0))
+                    }
+                    listOf(Cell.Date(d), Cell.Text(day(d)), Cell.Text(it.text)) + if (withWeather) listOf(Cell.Text(w.orEmpty())) else emptyList()
                 },
-            widths = listOf(12.0, 11.0, 100.0),
+            widths = listOf(12.0, 11.0, 100.0) + if (withWeather) listOf(24.0) else emptyList(),
             wrapColumns = setOf(2),
         )
         val swims = data.swims.sortedBy { it.date }

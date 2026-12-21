@@ -212,6 +212,15 @@ saying(id PK, text TEXT, position INTEGER, created_at)
 - **Sound effects** (Q Branch → Sound effects, off to begin with): a stamp thud for pub stamps, a fanfare for birdies and medals (a bigger one for an eagle or better), a ricochet the first time a day's report is secured, and beeps for the hidden countdown. Made by the app itself (no sound files), and never played while the phone is on silent or vibrate.
 - The printed guide is still full, so these are in What's new (version 7) instead.
 
+### Weather on reports (added after the fun batch)
+- Each report shows the day's weather under the codename: an icon and "Light rain, 4–9°C" (the day's main weather and its low and high). From Open-Meteo (open-meteo.com, free, no account or key); only a position rounded to about 1 km and the dates are sent.
+- Today always gets it; another day once it has a report, if it's within the last 90 days. Until the day is over it's the forecast, fetched again when over 3 hours old and once more after midnight for the real thing. Offline, it quietly tries again later (not more than every 15 minutes).
+- Where: the phone's position if location is already allowed (for Golf or SOS); otherwise where it last was. It never asks for location by itself; Q Branch → Weather has an "Allow location" button when it's needed.
+- Q Branch → Weather: on or off (on to begin with), and "Fill in the weather for older reports", which fetches the weather for every report without any from Open-Meteo's archive (back to 1940), a year per request, at where the phone is now.
+- Search: rain, snow, sunny, fog, thunder, drizzle, cloudy, hot, cold (and similar words) find days with that weather as well as reports mentioning the word, and combine with other words ("golf rain"). Those days show the weather, highlighted, in the results.
+- The debrief adds "Conditions in the field": wet days, the hottest and the coldest.
+- Kept in a new `weather` table (database version 7), in the backup file (optional `weather` list, so older versions of the app still read it) and as a fourth "Weather" column on the spreadsheet's Diary sheet.
+
 ## 6. Importing the starting data
 
 **Chosen approach: convert on a computer, load the file in the app.**

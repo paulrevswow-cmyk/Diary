@@ -21,6 +21,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
+import app.dadsdiary.weather.WeatherSearch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 
 sealed interface SearchResults {
     /** Nothing typed: show the browse list. */
@@ -70,11 +74,28 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
                 flowOf(SearchResults.None)
             } else {
                 val words = SearchQuery.words(typed)
-                combine<List<SearchHit>, FilesOrder, SearchResults>(dao.search(match, SearchQuery.START, SearchQuery.END), _order) { hits, order ->
+                combine<List<SearchHit>, FilesOrder, SearchResults>(hitsFor(match, words), _order) { hits, order ->
                     SearchResults.Found(words, if (order == FilesOrder.OldestFirst) hits.reversed() else hits)
                 }
                     .onStart { emit(SearchResults.Searching) }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults.None)
+
+    private val weatherDao = AppDatabase.get(app).weatherDao()
+
+    /** Reports with every word; with weather words, also days whose weather fits (see WeatherHits). */
+    private fun hitsFor(match: String, words: List<String>): Flow<List<SearchHit>> {
+        val textHits = dao.search(match, SearchQuery.START, SearchQuery.END)
+        if (words.none(WeatherSearch::isWeatherWord)) return textHits
+        val others = SearchQuery.toFtsMatch(words.filterNot(WeatherSearch::isWeatherWord).joinToString(" "))
+        val candidates = if (others == null) {
+            dao.previews().map { list -> list.map { SearchHit(it.date, it.preview) } }
+        } else {
+            dao.search(others, SearchQuery.START, SearchQuery.END)
+        }
+        return combine(textHits, candidates, weatherDao.observeAll()) { t, c, w ->
+            WeatherHits.merge(t, c, w.associateBy { it.date }, words)
+        }.flowOn(Dispatchers.Default)
+    }
 }

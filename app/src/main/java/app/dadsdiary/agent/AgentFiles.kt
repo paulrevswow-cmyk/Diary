@@ -2,6 +2,7 @@ package app.dadsdiary.agent
 
 import android.content.Context
 import app.dadsdiary.data.AppDatabase
+import app.dadsdiary.data.DayWeather
 import app.dadsdiary.data.DiaryEntry
 import app.dadsdiary.data.GolfCourse
 import app.dadsdiary.data.GolfRound
@@ -31,6 +32,7 @@ data class AgentFiles(
     val photos: List<Photo> = emptyList(),
     /** Medal id to the day it was earned (null if the day isn't known). */
     val medals: Map<String, LocalDate?> = emptyMap(),
+    val weather: List<DayWeather> = emptyList(),
 ) {
     /** The days with a report, oldest first. */
     val reportDates: List<LocalDate> by lazy {
@@ -48,7 +50,7 @@ data class AgentFiles(
             val visits = db.pubVisitDao().all()
             val photos = db.photoDao().all().filter { java.io.File(app.filesDir, "photos/" + it.file).exists() }
             val since = Medals.START.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            val files = AgentFiles(entries, swims, rounds, courses, visits, photos)
+            val files = AgentFiles(entries, swims, rounds, courses, visits, photos, weather = db.weatherDao().all())
             files.copy(
                 medals = Medals.earned(
                     MedalFacts(

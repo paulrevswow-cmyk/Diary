@@ -137,4 +137,16 @@ class XlsxWriterTest {
     fun backupRoundTrips() {
         assertEquals(sample, BackupFile.parse(BackupFile.encode(sample)))
     }
+
+    @Test
+    fun weatherColumnOnlyWhenThereIsWeather() {
+        val plain = DiaryWorkbook.sheets(sample).first()
+        assertEquals(3, plain.rows.first().size)
+        val withWeather = sample.copy(weather = listOf(BackupFile.WeatherItem("2025-06-12", 61, 9.4, 3.6)))
+        val diary = DiaryWorkbook.sheets(withWeather).first()
+        assertEquals(Cell.Text("Weather"), diary.rows.first()[3])
+        // Rows are oldest first: 2017 has no weather, 2025 does.
+        assertEquals(Cell.Text(""), diary.rows[1][3])
+        assertEquals(Cell.Text("Light rain, 4–9°C"), diary.rows[2][3])
+    }
 }

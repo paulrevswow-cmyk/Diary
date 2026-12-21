@@ -31,6 +31,10 @@ import kotlinx.coroutines.flow.flowOn
 import app.dadsdiary.data.Photo
 import app.dadsdiary.photos.PhotoStore
 import java.time.LocalDate
+import app.dadsdiary.data.DayWeather
+import app.dadsdiary.weather.WeatherKeeper
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TodayViewModel(app: Application) : AndroidViewModel(app) {
@@ -60,6 +64,22 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveSwim(date: LocalDate, swim: DaySwim?) {
         AppScope.launch { swimStore.setDaySwim(date, swim) }
+    }
+
+    private val weatherKeeper = WeatherKeeper.get(app)
+
+    /** The weather filed for the day being shown (nothing if weather is turned off). */
+    val weather: StateFlow<DayWeather?> = combine(state.map { it.date }.distinctUntilChanged(), weatherKeeper.enabled) { d, on -> d to on }
+        .flatMapLatest { (date, on) -> if (on) db.weatherDao().observeOn(date.toString()) else flowOf(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    init {
+        // Today always gets its weather; another day only once it has a report.
+        viewModelScope.launch {
+            state.map { it.date to (it.text.isNotBlank() && !it.loading) }.distinctUntilChanged().collect { (date, filed) ->
+                if (date == LocalDate.now() || filed) weatherKeeper.refresh(date)
+            }
+        }
     }
 
     val photoStore = PhotoStore(app)
@@ -139,6 +159,9 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
         val now = today()
         if (now != knownToday && state.value.date == knownToday) editor.open(now) else editor.reload()
         knownToday = now
+        // Back in the app: the day's forecast may be due an update.
+        val s = state.value
+        if (s.date == now || s.text.isNotBlank()) weatherKeeper.refresh(s.date)
     }
 
     override fun onCleared() {

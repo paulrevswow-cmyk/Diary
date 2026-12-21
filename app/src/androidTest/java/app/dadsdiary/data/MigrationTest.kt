@@ -133,4 +133,29 @@ class MigrationTest {
             db.close()
         }
     }
+
+    @Test
+    fun version6To7KeepsEverythingAndAddsWeather() = runTest {
+        val n = "migration-test-6.db"
+        helper.createDatabase(n, 6).apply {
+            execSQL("INSERT INTO diary_entry (date, text, created_at, updated_at) VALUES ('2026-12-01', 'Golf in the rain', 0, 0)")
+            execSQL("INSERT INTO pub_visit (pub_key, name, date, rating, note) VALUES ('old-monkey', 'Old Monkey', '2026-12-01', 4, 'Good')")
+            close()
+        }
+        helper.runMigrationsAndValidate(n, 7, true, *MIGRATIONS).close()
+        val db = Room.databaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, AppDatabase::class.java, n)
+            .addMigrations(*MIGRATIONS).build()
+        try {
+            assertEquals(4, db.pubVisitDao().all().single().rating)
+            assertEquals(listOf("2026-12-01"), db.weatherDao().reportDatesWithout())
+            db.weatherDao().upsertAll(listOf(DayWeather("2026-12-01", 63, 8.0, 5.0, 4.1, 1)))
+            assertEquals(63, db.weatherDao().get("2026-12-01")?.code)
+            assertEquals(emptyList<String>(), db.weatherDao().reportDatesWithout())
+            // Fetching again replaces the day's forecast.
+            db.weatherDao().upsertAll(listOf(DayWeather("2026-12-01", 61, 9.0, 4.0, 1.0, 2)))
+            assertEquals(61, db.weatherDao().all().single().code)
+        } finally {
+            db.close()
+        }
+    }
 }

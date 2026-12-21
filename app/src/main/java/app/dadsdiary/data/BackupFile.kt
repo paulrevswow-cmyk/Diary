@@ -21,7 +21,19 @@ data class BackupFile(
     val golf: GolfSection? = null,
     /** Added in version 4: the Holts pub passport. */
     val pubs: List<PubVisitItem>? = null,
+    /** The weather filed with reports. Optional, so older versions of the app skip it. */
+    val weather: List<WeatherItem>? = null,
 ) {
+    @Serializable
+    data class WeatherItem(
+        val date: String,
+        /** WMO weather code. */
+        val code: Int,
+        @SerialName("high_c") val highC: Double,
+        @SerialName("low_c") val lowC: Double,
+        @SerialName("rain_mm") val rainMm: Double? = null,
+    )
+
     @Serializable
     data class PubVisitItem(
         val key: String,
@@ -118,6 +130,10 @@ data class BackupFile(
             file.pubs?.forEach {
                 require(isoDate.matches(it.date)) { "Bad pub visit date: ${it.date}" }
                 require(it.rating == null || it.rating in 1..5) { "Bad pub rating: ${it.rating}" }
+            }
+            file.weather?.forEach {
+                require(isoDate.matches(it.date)) { "Bad weather date: ${it.date}" }
+                require(it.code in 0..99) { "Bad weather code on ${it.date}" }
             }
             file.sayings.forEach { s -> s.added?.let { require(isoDate.matches(it)) { "Bad saying date: $it" } } }
             file.swims.forEach {

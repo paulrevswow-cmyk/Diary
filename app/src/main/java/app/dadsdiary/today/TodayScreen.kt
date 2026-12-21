@@ -73,6 +73,7 @@ fun TodayScreen(
     val dictation by vm.dictationState.collectAsStateWithLifecycle()
     val swim by vm.swim.collectAsStateWithLifecycle()
     val photos by vm.photos.collectAsStateWithLifecycle()
+    val weather by vm.weather.collectAsStateWithLifecycle()
     val photosAdding by vm.photosAdding.collectAsStateWithLifecycle()
     val photoMessage by vm.photoMessage.collectAsStateWithLifecycle()
     var addingPhoto by rememberSaveable { mutableStateOf(false) }
@@ -125,6 +126,7 @@ fun TodayScreen(
             loading = state.loading,
             status = state.status,
             modifier = Modifier.weight(1f),
+            weather = weather?.takeIf { it.date == state.date.toString() },
         )
         SaveIndicator(state.status, Modifier.align(Alignment.End).padding(top = 6.dp))
         SwimRow(

@@ -165,4 +165,23 @@ class AgentTest {
         assertEquals(0, QuizMaker.streak(scores, w.plusWeeks(2)))
         assertEquals(0, QuizMaker.streak(mapOf(w to 2), w))
     }
+
+    @Test
+    fun debriefWeather() {
+        val withWeather = files.copy(
+            weather = listOf(
+                app.dadsdiary.data.DayWeather("2025-12-01", 61, 9.0, 4.0, 2.0, 0),
+                app.dadsdiary.data.DayWeather("2025-12-02", 0, 12.5, -1.0, 0.0, 0),
+                app.dadsdiary.data.DayWeather("2025-12-03", 73, 1.0, -3.0, 5.0, 0),
+                // No report that day: left out.
+                app.dadsdiary.data.DayWeather("2025-06-01", 0, 30.0, 15.0, 0.0, 0),
+            ),
+        )
+        val d = Debrief.of(2025, withWeather)
+        assertEquals(3, d.weatherDays)
+        assertEquals(2, d.wetDays)
+        assertEquals("2025-12-02", d.hottest?.date)
+        assertEquals("2025-12-03", d.coldest?.date)
+        assertEquals(0, Debrief.of(2025, files).weatherDays)
+    }
 }

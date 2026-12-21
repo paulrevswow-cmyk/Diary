@@ -1,6 +1,8 @@
 package app.dadsdiary.agent
 
+import app.dadsdiary.data.DayWeather
 import app.dadsdiary.data.Photo
+import app.dadsdiary.weather.WeatherSearch
 import app.dadsdiary.data.PubVisit
 import app.dadsdiary.golf.isComplete
 import app.dadsdiary.medals.Medal
@@ -34,6 +36,11 @@ data class Debrief(
     val photoCount: Int,
     /** Up to six photos, spread through the year. */
     val photos: List<Photo>,
+    /** Report days with weather filed, and how many of them were wet. */
+    val weatherDays: Int = 0,
+    val wetDays: Int = 0,
+    val hottest: DayWeather? = null,
+    val coldest: DayWeather? = null,
 ) {
     val isEmpty: Boolean get() = reports == 0 && swims == 0 && rounds == 0 && pubsStamped.isEmpty() && photoCount == 0
     val channels: Long get() = metres / SwimJourney.CHANNEL_METRES
@@ -48,6 +55,8 @@ data class Debrief(
             val courses = f.courses.associateBy { it.id }
             val best = rounds.minWithOrNull(compareBy({ it.score }, { it.date }))
             val pubs = f.pubVisits.filter { inYear(it.date) }.sortedBy { it.date }
+            val reported = entries.map { it.date }.toSet()
+            val weather = f.weather.filter { inYear(it.date) && it.date in reported }
             val photos = f.photos.filter { inYear(it.date) }.sortedWith(compareBy({ it.date }, { it.addedAt }))
             return Debrief(
                 year = year,
@@ -67,6 +76,10 @@ data class Debrief(
                 medals = Medals.ALL.filter { m -> f.medals[m.id]?.year == year },
                 photoCount = photos.size,
                 photos = spread(photos, 6),
+                weatherDays = weather.size,
+                wetDays = weather.count { WeatherSearch.matches(listOf("rain"), it) || WeatherSearch.matches(listOf("snow"), it) },
+                hottest = weather.maxWithOrNull(compareBy<DayWeather> { it.highC }.thenBy { it.date }),
+                coldest = weather.minWithOrNull(compareBy<DayWeather> { it.lowC }.thenBy { it.date }),
             )
         }
 

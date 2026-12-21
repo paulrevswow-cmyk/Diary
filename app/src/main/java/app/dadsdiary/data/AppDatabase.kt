@@ -8,8 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [DiaryEntry::class, DiaryFts::class, Swim::class, Saying::class, GolfCourse::class, GolfRound::class, PubVisit::class, Photo::class],
-    version = 6,
+    entities = [DiaryEntry::class, DiaryFts::class, Swim::class, Saying::class, GolfCourse::class, GolfRound::class, PubVisit::class, Photo::class, DayWeather::class],
+    version = 7,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -19,6 +19,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun golfDao(): GolfDao
     abstract fun pubVisitDao(): PubVisitDao
     abstract fun photoDao(): PhotoDao
+    abstract fun weatherDao(): WeatherDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
@@ -76,4 +77,11 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
-val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+/** Version 7 adds the weather filed with each report. */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `weather` (`date` TEXT NOT NULL, `code` INTEGER NOT NULL, `high_c` REAL NOT NULL, `low_c` REAL NOT NULL, `rain_mm` REAL, `fetched_at` INTEGER NOT NULL, PRIMARY KEY(`date`))")
+    }
+}
+
+val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)

@@ -60,6 +60,8 @@ fun ReportSheet(
     loading: Boolean,
     status: SaveStatus,
     modifier: Modifier = Modifier,
+    /** The day's weather, if it's been filed. */
+    weather: app.dadsdiary.data.DayWeather? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -90,6 +92,7 @@ fun ReportSheet(
                         color = scheme.primary,
                         modifier = Modifier.clearAndSetSemantics { contentDescription = "Codename: " + codename.lowercase(Locale.UK) },
                     )
+                    weather?.let { app.dadsdiary.weather.WeatherLine(it, Modifier.padding(top = 2.dp)) }
                 }
                 SecuredStamp(show = !loading && text.isNotBlank() && status == SaveStatus.Saved, status = status, date = date)
             }

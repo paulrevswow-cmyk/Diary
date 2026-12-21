@@ -15,6 +15,10 @@ suspend fun AppDatabase.replaceAllWith(file: BackupFile, now: Long = System.curr
         sayingDao().deleteAll()
         golfDao().deleteAllRounds()
         golfDao().deleteAllCourses()
+        weatherDao().deleteAll()
+        weatherDao().upsertAll(
+            file.weather.orEmpty().map { DayWeather(date = it.date, code = it.code, highC = it.highC, lowC = it.lowC, rainMm = it.rainMm, fetchedAt = now) },
+        )
         pubVisitDao().deleteAll()
         pubVisitDao().insertAll(file.pubs.orEmpty().map { PubVisit(pubKey = it.key, name = it.name, date = it.date, rating = it.rating, note = it.note) })
         diaryDao().insertAll(file.diary.map { DiaryEntry(date = it.date, text = it.text, createdAt = now, updatedAt = now) })

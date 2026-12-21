@@ -134,6 +134,10 @@ fun SettingsScreen(
             Text("Never while the phone is on silent or vibrate.", style = MaterialTheme.typography.bodyMedium)
 
             HorizontalDivider()
+            Section("Weather")
+            app.dadsdiary.weather.WeatherSettings()
+
+            HorizontalDivider()
             Section("Training")
             PoolLength(vm)
 

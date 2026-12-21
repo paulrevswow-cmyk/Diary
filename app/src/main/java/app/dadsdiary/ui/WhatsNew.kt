@@ -16,14 +16,13 @@ import androidx.compose.ui.unit.dp
  * anyone having to tell him. To announce more, add to [ITEMS] and raise [VERSION] by one.
  */
 object WhatsNew {
-    const val VERSION = 7
+    const val VERSION = 8
 
     val ITEMS = listOf(
-        "Agent ID card: your photo (take one or choose one), codename, rank and figures on a spy pass. In the ⋮ menu on Files; send it as a picture.",
-        "Q's quiz: five questions a week from your own files. Pass to keep your winning streak.",
-        "Mission debrief: your year in one top-secret file, ready for the family from New Year's Eve.",
-        "Pub verdicts: tap a stamp in your pub passport to give it up to 5 pints and a note. Your top pubs are listed.",
-        "Sound effects for stamps, fanfares and ricochets: turn them on in Q Branch. And watch out for snow in December.",
+        "Weather on reports: each day's report now shows the weather where you were, under the codename.",
+        "Search the files for rain, snow, sunny, fog, hot or cold to find those days.",
+        "To add the weather to your older reports, go to Q Branch, Weather, and tap Fill in the weather for older reports.",
+        "Your mission debrief now shows the year's wet days, hottest and coldest.",
     )
 
     /** Only after an update: a new install has nothing to compare with. */

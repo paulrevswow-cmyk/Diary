@@ -84,6 +84,12 @@ class ScreenshotTest {
                                 note = if (key == "ape-and-apple") "Best Bitter in Bolton" else null,
                             )
                         },
+                    // Weather on the last 60 reports, a different sky each time.
+                    weather = (0L until 60L).map { i ->
+                        val d = today.minusDays(i * 3 + 1)
+                        val code = listOf(61, 3, 0, 80, 2, 45, 71, 95, 53, 1)[(i % 10).toInt()]
+                        BackupFile.WeatherItem(d.toString(), code, 8.0 + (i % 7), 2.0 + (i % 5))
+                    } + BackupFile.WeatherItem(today.toString(), 2, 9.0, 4.0),
                     sayings = listOf(
                         BackupFile.SayingItem("Close the car door before you drive off"),
                         BackupFile.SayingItem("Never trust a man with two first names"),
@@ -229,6 +235,11 @@ class ScreenshotTest {
         compose.mainClock.advanceTimeBy(1_000)
         shot("$size-04-search")
         compose.onNodeWithContentDescription("Clear search").performClick()
+        compose.onNodeWithText("Search the files").performTextInput("rain")
+        compose.mainClock.advanceTimeBy(1_000)
+        waitFor("found for")
+        shot("$size-04b-search-weather")
+        compose.onNodeWithContentDescription("Clear search").performClick()
 
         compose.onNodeWithContentDescription("More options").performClick()
         tap("The Ste P dossier")
@@ -292,6 +303,8 @@ class ScreenshotTest {
         compose.onNodeWithContentDescription("More options").performClick()
         tap("Q Branch: settings and backup")
         shot("$size-06-q-branch")
+        scrollTo("Text size", "Weather data by Open-Meteo")
+        shot("$size-06b-q-branch-weather")
         scrollTo("Text size", "Safeguarding the files")
         shot("$size-07-q-branch-lower")
         compose.onNodeWithContentDescription("Back").performClick()

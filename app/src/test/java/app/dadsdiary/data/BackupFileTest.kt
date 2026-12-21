@@ -113,4 +113,18 @@ class BackupFileTest {
             BackupFile.parse("""{"format":"dads-diary","version":3,"golf":{"courses":[{"ref":"c1","name":"X"}],"rounds":[{"course":"c1","date":"2026-06-01","score":0}]}}""")
         }
     }
+
+    @Test
+    fun weatherIsReadAndChecked() {
+        val f = BackupFile.parse(file(""""weather":[{"date":"2026-12-21","code":61,"high_c":9.1,"low_c":4.2,"rain_mm":3.4},{"date":"2026-12-20","code":3,"high_c":8,"low_c":2}]"""))
+        assertEquals(BackupFile.WeatherItem("2026-12-21", 61, 9.1, 4.2, 3.4), f.weather!![0])
+        assertNull(f.weather!![1].rainMm)
+        assertNull("older files have none", BackupFile.parse(file(""""diary":[]""")).weather)
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupFile.parse(file(""""weather":[{"date":"21/12/2026","code":61,"high_c":9,"low_c":4}]"""))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupFile.parse(file(""""weather":[{"date":"2026-12-21","code":100,"high_c":9,"low_c":4}]"""))
+        }
+    }
 }
