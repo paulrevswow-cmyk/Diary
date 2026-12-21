@@ -16,9 +16,10 @@ import androidx.compose.ui.unit.dp
  * anyone having to tell him. To announce more, add to [ITEMS] and raise [VERSION] by one.
  */
 object WhatsNew {
-    const val VERSION = 9
+    const val VERSION = 10
 
     val ITEMS = listOf(
+        "On the SOS tab, pull the page down to check where you are now and find the nearest Holts pubs from there.",
         "When you've finished writing a report, tap the gold Finished button under it. It files the report straight away, puts the keyboard away and says Report filed.",
         "While you type, the rest of the page steps aside so you can see every word above the keyboard.",
     )

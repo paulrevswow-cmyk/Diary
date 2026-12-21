@@ -20,6 +20,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.test.core.app.ApplicationProvider
@@ -383,5 +385,17 @@ class ScreenshotTest {
         shot("$size-14b-pub-map")
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
+
+        // Pulling the SOS page down checks the location again. Location isn't allowed here, so
+        // the pull should ask for it.
+        waitFor("Nearest Joseph Holt pub")
+        val shadow = org.robolectric.Shadows.shadowOf(compose.activity)
+        val before = shadow.lastRequestedPermission
+        compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeDown(durationMillis = 400) }
+        compose.waitForIdle()
+        val asked = shadow.lastRequestedPermission
+        check(asked != null && asked !== before && "android.permission.ACCESS_FINE_LOCATION" in asked.requestedPermissions) {
+            "Pulling down didn't ask for location"
+        }
     }
 }

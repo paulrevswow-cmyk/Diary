@@ -124,6 +124,7 @@ large white-on-red "listening" button at 5.6:1.
   - OpenStreetMap was tried first, but only about 45 Holts pubs are tagged there.
   - To refresh the list when pubs open or close, run `python3 tools/holts_pubs.py`, then rebuild.
 - **Location**: uses the same approximate location as Golf, and falls back to the last known place, with a note saying when that was.
+- **Pull down to check again** (added later): pulling the SOS page down asks the phone for a fresh position and re-sorts the pubs from there, like the Golf list. If location isn't allowed yet, the pull asks for it. The "Check where I am again" button stays, and the line under the nearest pub says "Pull down to check again."
 
 ### 4.8 Daily reminder (added after SOS)
 - **Q Branch → Daily reminder**: an on/off switch (off until he turns it on) and a time, 8:00 pm by default.

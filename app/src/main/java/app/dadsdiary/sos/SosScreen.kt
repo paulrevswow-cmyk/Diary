@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,8 +77,19 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
     val visits by vm.visits.collectAsStateWithLifecycle()
     val pubs by vm.allPubs.collectAsStateWithLifecycle()
 
+    // Pull the page down to find where he is now and the pubs nearest to that.
+    // The pull spinner springs back straight away: "Checking where you are…" at the top shows
+    // the search, and two spinners at once looked muddled (as on the Golf tab).
+    val checkAgain = {
+        if (vm.hasPermission()) vm.locate() else askPermission.launch(LocationFinder.PERMISSIONS)
+    }
+    PullToRefreshBox(
+        isRefreshing = false,
+        onRefresh = { if (status != SosStatus.Locating) checkAgain() },
+        modifier = modifier.fillMaxSize(),
+    ) {
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         app.dadsdiary.ui.TabHeader(
@@ -166,7 +178,13 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
                     }
                 }
             }
-            here?.let { h -> Text(checkedText(h), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            here?.let { h ->
+                Text(
+                    checkedText(h) + " Pull down to check again.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             if (list.size > 1) {
                 app.dadsdiary.ui.SectionTitle("Other Holts pubs nearby", Modifier.padding(start = 4.dp, top = 8.dp))
@@ -204,6 +222,7 @@ fun SosScreen(modifier: Modifier = Modifier, vm: SosViewModel = viewModel()) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp),
         )
+    }
     }
 }
 
