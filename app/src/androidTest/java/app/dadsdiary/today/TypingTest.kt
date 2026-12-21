@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,6 +35,7 @@ class TypingTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private var scenario: ActivityScenario<MainActivity>? = null
+    private var keyboards = ""
 
     @Before
     fun setUp() {
@@ -49,7 +51,8 @@ class TypingTest {
             .commit()
         // Show the on-screen keyboard even if the emulator has a hardware one.
         shell("settings put secure show_ime_with_hard_keyboard 1")
-        println("TypingTest: keyboards ${shell("ime list -s").trim()}; default ${shell("settings get secure default_input_method").trim()}")
+        keyboards = "keyboards [${shell("ime list -s").trim()}], default [${shell("settings get secure default_input_method").trim()}], " +
+            "with hardware keyboard [${shell("settings get secure show_ime_with_hard_keyboard").trim()}]"
         scenario = ActivityScenario.launch(MainActivity::class.java)
     }
 
@@ -89,7 +92,15 @@ class TypingTest {
         }
         val field = compose.onNode(hasSetTextAction())
         field.performClick()
-        compose.waitUntil("the on-screen keyboard to open", 15_000) { keyboardTop() != null }
+        val opened = runCatching { compose.waitUntil(5_000) { keyboardTop() != null } }.isSuccess
+        if (!opened) {
+            // Some emulators ignore the tap; ask for the keyboard directly, as the box is focused.
+            scenario!!.onActivity { a ->
+                WindowCompat.getInsetsController(a.window, a.window.decorView).show(WindowInsetsCompat.Type.ime())
+            }
+        }
+        runCatching { compose.waitUntil(15_000) { keyboardTop() != null } }
+            .onFailure { throw AssertionError("The on-screen keyboard never opened: $keyboards", it) }
         field.performTextInput("Golf with Dave, lost 3 balls / Pint in the Wellington")
         compose.waitForIdle()
         Thread.sleep(500) // let the page settle around the keyboard
