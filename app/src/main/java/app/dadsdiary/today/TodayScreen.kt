@@ -20,7 +20,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.Button
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import kotlinx.coroutines.delay
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -80,6 +92,22 @@ fun TodayScreen(
     val weather by vm.weather.collectAsStateWithLifecycle()
     val photosAdding by vm.photosAdding.collectAsStateWithLifecycle()
     val photoMessage by vm.photoMessage.collectAsStateWithLifecycle()
+    val filed by vm.filed.collectAsStateWithLifecycle()
+    // "Report filed" shows for a few seconds after he presses Finished.
+    var justFiled by remember { mutableStateOf(false) }
+    var lastFiled by remember { mutableIntStateOf(filed) }
+    LaunchedEffect(filed) {
+        if (filed == lastFiled) return@LaunchedEffect
+        lastFiled = filed
+        justFiled = true
+        delay(4_000)
+        justFiled = false
+    }
+    LaunchedEffect(state.date) { justFiled = false }
+    val reportBox = remember { MutableInteractionSource() }
+    val writing by reportBox.collectIsFocusedAsState()
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     var addingPhoto by rememberSaveable { mutableStateOf(false) }
     var viewingPhoto by rememberSaveable { mutableStateOf<Int?>(null) }
     val photoActions = rememberPhotoActions(
@@ -134,9 +162,27 @@ fun TodayScreen(
             status = state.status,
             modifier = Modifier.weight(1f),
             weather = weather?.takeIf { it.date == state.date.toString() },
+            filed = filed,
+            interaction = reportBox,
         )
-        SaveIndicator(state.status, Modifier.align(Alignment.End).padding(top = 6.dp))
-        if (typing) return@Column
+        SaveIndicator(state.status, justFiled, Modifier.align(Alignment.End).padding(top = 6.dp))
+        if (typing || writing) {
+            // One clear thing to press when he's done: saves now, puts the keyboard away and
+            // brings the rest of the page back.
+            Button(
+                onClick = {
+                    vm.finish()
+                    keyboard?.hide()
+                    focus.clearFocus()
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 6.dp),
+            ) {
+                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Finished: file the report", style = MaterialTheme.typography.titleMedium)
+            }
+            if (typing) return@Column
+        }
         SwimRow(
             text = swim?.let { "Training: swam ${it.describe()}" } ?: "No training logged. Tap to log a swim.",
             onClick = { editingSwim = true },
@@ -235,14 +281,18 @@ private fun DateHeader(
 }
 
 @Composable
-private fun SaveIndicator(status: SaveStatus, modifier: Modifier = Modifier) {
+private fun SaveIndicator(status: SaveStatus, filed: Boolean, modifier: Modifier = Modifier) {
     val (text, ok) = when (status) {
-        SaveStatus.Saved -> "Secured" to true
+        SaveStatus.Saved -> (if (filed) "Report filed" else "Secured") to true
         SaveStatus.Unsaved, SaveStatus.Saving -> "Securing…" to true
         SaveStatus.Failed -> "Couldn't secure it. Will try again." to false
     }
     Row(
-        modifier.semantics(mergeDescendants = true) { contentDescription = text },
+        modifier.semantics(mergeDescendants = true) {
+            contentDescription = text
+            // Read out "Report filed" when he presses Finished, but not every "Securing…".
+            if (filed) liveRegion = LiveRegionMode.Polite
+        },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,8 +63,11 @@ fun ReportSheet(
     modifier: Modifier = Modifier,
     /** The day's weather, if it's been filed. */
     weather: app.dadsdiary.data.DayWeather? = null,
+    /** Goes up each time Dad presses "Finished": the stamp thumps down again to show it's filed. */
+    filed: Int = 0,
+    /** Lets the page know when the typing box is selected. */
+    interaction: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scheme = MaterialTheme.colorScheme
     Surface(
@@ -94,7 +98,7 @@ fun ReportSheet(
                     )
                     weather?.let { app.dadsdiary.weather.WeatherLine(it, Modifier.padding(top = 2.dp)) }
                 }
-                SecuredStamp(show = !loading && text.isNotBlank() && status == SaveStatus.Saved, status = status, date = date)
+                SecuredStamp(show = !loading && text.isNotBlank() && status == SaveStatus.Saved, status = status, date = date, filed = filed)
             }
             HorizontalDivider(color = scheme.outlineVariant)
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -127,7 +131,7 @@ fun ReportSheet(
 }
 
 @Composable
-private fun SecuredStamp(show: Boolean, status: SaveStatus, date: LocalDate) {
+private fun SecuredStamp(show: Boolean, status: SaveStatus, date: LocalDate, filed: Int) {
     // Thump only when a save has just finished on this day, not when a filed day is opened.
     var lastStatus by remember(date) { mutableStateOf(status) }
     val justSaved = show && lastStatus != SaveStatus.Saved
@@ -151,6 +155,19 @@ private fun SecuredStamp(show: Boolean, status: SaveStatus, date: LocalDate) {
         } else {
             scale.snapTo(1f)
             fade.animateTo(if (show) 1f else 0f, tween(150))
+        }
+    }
+    // "Finished" pressed on a report that was already saved: thump again so he sees it's done.
+    // (If it was still saving, the thump above comes when the save lands.)
+    var lastFiled by remember(date) { mutableIntStateOf(filed) }
+    LaunchedEffect(filed) {
+        if (filed == lastFiled) return@LaunchedEffect
+        lastFiled = filed
+        if (show) {
+            scale.snapTo(1.8f)
+            fade.snapTo(0f)
+            fade.animateTo(1f, tween(120))
+            scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
         }
     }
     val gold = MaterialTheme.colorScheme.primary

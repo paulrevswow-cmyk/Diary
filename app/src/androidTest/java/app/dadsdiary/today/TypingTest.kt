@@ -3,6 +3,10 @@ package app.dadsdiary.today
 import android.app.Activity
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -16,7 +20,9 @@ import app.dadsdiary.MainActivity
 import app.dadsdiary.data.AppDatabase
 import app.dadsdiary.ui.WhatsNew
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -86,7 +92,22 @@ class TypingTest {
     }
 
     @Test
-    fun theWordsStayInViewWhileTyping() {
+    fun finishedFilesTheReportAndPutsTheKeyboardAway() {
+        startTyping("Swim at six / Pint at the Wellington")
+        compose.onNodeWithText("Finished: file the report").performClick()
+        compose.waitUntil("the keyboard to go away", 15_000) { keyboardTop() == null }
+        compose.waitUntil("Report filed to show", 10_000) {
+            compose.onAllNodesWithText("Report filed").fetchSemanticsNodes().isNotEmpty()
+        }
+        // Saved for real, and the rest of the page is back.
+        val saved = runBlocking { AppDatabase.get(context).diaryDao().getByDate(LocalDate.now().toString())?.text }
+        assertEquals("Swim at six / Pint at the Wellington", saved)
+        compose.onNodeWithText("Report in").assertIsDisplayed()
+        compose.onAllNodesWithText("Finished: file the report").assertCountEquals(0)
+    }
+
+    /** Taps into today's report, gets the keyboard up and types [words]. */
+    private fun startTyping(words: String) {
         compose.waitUntil("the report's typing box to appear", 15_000) {
             compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
         }
@@ -101,17 +122,25 @@ class TypingTest {
         }
         runCatching { compose.waitUntil(15_000) { keyboardTop() != null } }
             .onFailure { throw AssertionError("The on-screen keyboard never opened: $keyboards", it) }
-        field.performTextInput("Golf with Dave, lost 3 balls / Pint in the Wellington")
+        field.performTextInput(words)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theWordsStayInViewWhileTyping() {
+        startTyping("Golf with Dave, lost 3 balls / Pint in the Wellington")
         compose.waitForIdle()
         Thread.sleep(500) // let the page settle around the keyboard
         compose.waitForIdle()
 
         val density = activity().resources.displayMetrics.density
-        val box = field.fetchSemanticsNode().boundsInWindow
+        val box = compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInWindow
         val keyboard = keyboardTop()!!
         val heightDp = box.height / density
         println("TypingTest: typing area ${heightDp}dp tall, ${box.top}..${box.bottom}px; keyboard from ${keyboard}px")
         assertTrue("typing area too small: ${heightDp}dp", heightDp >= 120f)
         assertTrue("typing area runs under the keyboard: ${box.bottom} > $keyboard", box.bottom <= keyboard + 1)
+        val finished = compose.onNodeWithText("Finished: file the report").fetchSemanticsNode().boundsInWindow
+        assertTrue("Finished button hidden by the keyboard: ${finished.bottom} > $keyboard", finished.bottom <= keyboard + 1)
     }
 }

@@ -226,6 +226,12 @@ saying(id PK, text TEXT, position INTEGER, created_at)
 - Now the page makes room for the keyboard only once, and while the keyboard is up it shows just the report (the FILE line still names the date). Everything comes back when the keyboard goes away.
 - A device test (`TypingTest`) types with the on-screen keyboard showing and checks the box is at least 120dp tall and sits fully above the keyboard.
 
+### "Finished" button on the report
+- While Dad is writing (keyboard up, or the typing box still selected) a big gold **Finished: file the report** button sits under the report.
+- Tapping it saves straight away, stops the microphone, puts the keyboard away and brings the rest of the page back. The SECURED stamp thumps down again and the line under the report says **Report filed** for a few seconds (read out by TalkBack).
+- Saving still happens by itself as before: the button is reassurance, not a requirement.
+- Covered by `TypingTest` on the emulator (saved to the database, keyboard gone, button above the keyboard) and the screenshot walk (01a, 01a2).
+
 ## 6. Importing the starting data
 
 **Chosen approach: convert on a computer, load the file in the app.**

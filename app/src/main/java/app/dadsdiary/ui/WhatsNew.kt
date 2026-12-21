@@ -16,14 +16,11 @@ import androidx.compose.ui.unit.dp
  * anyone having to tell him. To announce more, add to [ITEMS] and raise [VERSION] by one.
  */
 object WhatsNew {
-    const val VERSION = 8
+    const val VERSION = 9
 
     val ITEMS = listOf(
-        "Weather on reports: each day's report now shows the weather where you were, under the codename.",
-        "Search the files for rain, snow, sunny, fog, hot or cold to find those days.",
-        "To add the weather to your older reports, go to Q Branch, Weather, and tap Fill in the weather for older reports.",
-        "Your mission debrief now shows the year's wet days, hottest and coldest.",
-        "While you type a report, the rest of the page steps aside so you can see every word above the keyboard.",
+        "When you've finished writing a report, tap the gold Finished button under it. It files the report straight away, puts the keyboard away and says Report filed.",
+        "While you type, the rest of the page steps aside so you can see every word above the keyboard.",
     )
 
     /** Only after an update: a new install has nothing to compare with. */

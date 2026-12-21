@@ -20,6 +20,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.dadsdiary.MainActivity
@@ -215,6 +217,22 @@ class ScreenshotTest {
     private fun walk(size: String) {
         tap("Report")
         shot("$size-01-report")
+        // Writing a report, then the Finished button. (No on-screen keyboard here, so this is
+        // the box selected with the keyboard put away.) Cleared again afterwards.
+        val box = compose.onNode(hasSetTextAction())
+        box.performClick()
+        box.performTextInput("Lunch at the Ape and Apple / Swim at six")
+        shot("$size-01a-writing")
+        tap("Finished: file the report")
+        compose.mainClock.advanceTimeBy(500)
+        waitFor("Report filed")
+        shot("$size-01a2-filed")
+        box.performTextReplacement("")
+        if (compose.onAllNodesWithText("Finished: file the report").fetchSemanticsNodes().isNotEmpty()) {
+            tap("Finished: file the report")
+        }
+        waitFor("No report filed")
+        compose.mainClock.advanceTimeBy(5_000)
         compose.onNodeWithContentDescription("Previous day").performClick()
         waitFor("Up early")
         shot("$size-01b-report-filed")

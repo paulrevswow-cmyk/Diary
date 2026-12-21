@@ -147,6 +147,17 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
     fun previousDay() = open(state.value.date.minusDays(1))
     fun nextDay() = open(state.value.date.plusDays(1))
     fun goToToday() = open(today())
+    private val _filed = MutableStateFlow(0)
+    /** Goes up by one each time Dad presses "Finished" on a report with words in it. */
+    val filed: StateFlow<Int> = _filed.asStateFlow()
+
+    /** Dad's "Finished" button: stop listening, save straight away, and stamp it. */
+    fun finish() {
+        dictation.stop()
+        editor.flush()
+        if (state.value.text.isNotBlank()) _filed.update { it + 1 }
+    }
+
     /** App going to the background or leaving the tab: stop the microphone and save. */
     fun onLeave() {
         dictation.stop()
