@@ -126,11 +126,14 @@ dependencies {
         testImplementation(libs.roborazzi.compose)
         testImplementation(platform(libs.compose.bom))
         testImplementation(libs.compose.ui.test.junit4)
-        debugImplementation(libs.compose.ui.test.manifest)
     }
+    // Lets Compose UI tests start a blank screen in the debug app.
+    debugImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.room.testing)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
 }

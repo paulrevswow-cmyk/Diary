@@ -23,6 +23,7 @@ object WhatsNew {
         "Search the files for rain, snow, sunny, fog, hot or cold to find those days.",
         "To add the weather to your older reports, go to Q Branch, Weather, and tap Fill in the weather for older reports.",
         "Your mission debrief now shows the year's wet days, hottest and coldest.",
+        "While you type a report, the rest of the page steps aside so you can see every word above the keyboard.",
     )
 
     /** Only after an update: a new install has nothing to compare with. */

@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -62,6 +65,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TodayScreen(
     modifier: Modifier = Modifier,
@@ -91,15 +95,18 @@ fun TodayScreen(
     DisposableEffect(Unit) { onDispose { vm.onLeave() } }
 
     val today = vm.today()
+    // While typing, the keyboard takes half the screen: show just the report (its FILE line has
+    // the date) so the words stay in view. Everything else comes back when the keyboard goes.
+    val typing = WindowInsets.isImeVisible
     Column(modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        DateHeader(
+        if (!typing) DateHeader(
             date = state.date,
             today = today,
             onPrevious = vm::previousDay,
             onNext = vm::nextDay,
             onPickDate = { pickingDate = true },
         )
-        if (state.date != today || onBackToDiary != null) {
+        if (!typing && (state.date != today || onBackToDiary != null)) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -116,7 +123,7 @@ fun TodayScreen(
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        if (!typing) Spacer(Modifier.height(8.dp))
         ReportSheet(
             date = state.date,
             text = state.text,
@@ -129,6 +136,7 @@ fun TodayScreen(
             weather = weather?.takeIf { it.date == state.date.toString() },
         )
         SaveIndicator(state.status, Modifier.align(Alignment.End).padding(top = 6.dp))
+        if (typing) return@Column
         SwimRow(
             text = swim?.let { "Training: swam ${it.describe()}" } ?: "No training logged. Tap to log a swim.",
             onClick = { editingSwim = true },

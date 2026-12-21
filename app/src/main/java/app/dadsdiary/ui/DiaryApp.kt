@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -157,7 +158,8 @@ fun DiaryApp(openReport: Int = 0, vm: MainViewModel = viewModel()) {
                 else -> tabState.SaveableStateProvider(screen) {
                 when (Tab.valueOf(screen.removePrefix("tab:"))) {
                     Tab.Today -> TodayScreen(
-                        modifier = Modifier.padding(padding),
+                        // The tab bar's space is already left: the keyboard only needs the rest.
+                        modifier = Modifier.padding(padding).consumeWindowInsets(padding),
                         vm = todayVm,
                         onBackToDiary = if (openedFromDiary) ({ tab = Tab.Diary; openedFromDiary = false }) else null,
                     )

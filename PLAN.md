@@ -221,6 +221,11 @@ saying(id PK, text TEXT, position INTEGER, created_at)
 - The debrief adds "Conditions in the field": wet days, the hottest and the coldest.
 - Kept in a new `weather` table (database version 7), in the backup file (optional `weather` list, so older versions of the app still read it) and as a fourth "Weather" column on the spreadsheet's Diary sheet.
 
+### Typing a report with the keyboard up (fix)
+- The keyboard used to squeeze the typing box to nothing: the page made room for the keyboard *and* the tab bar beneath it, and the date, swim, photo and Report-in rows took the rest.
+- Now the page makes room for the keyboard only once, and while the keyboard is up it shows just the report (the FILE line still names the date). Everything comes back when the keyboard goes away.
+- A device test (`TypingTest`) types with the on-screen keyboard showing and checks the box is at least 120dp tall and sits fully above the keyboard.
+
 ## 6. Importing the starting data
 
 **Chosen approach: convert on a computer, load the file in the app.**

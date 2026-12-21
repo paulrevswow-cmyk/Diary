@@ -1,0 +1,96 @@
+package app.dadsdiary.today
+
+import android.app.Activity
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.dadsdiary.MainActivity
+import app.dadsdiary.data.AppDatabase
+import app.dadsdiary.ui.WhatsNew
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+
+/**
+ * Typing a report with the phone's keyboard up: the words must stay in view, above the keyboard,
+ * with room to read them. (They were once squeezed out of sight.)
+ */
+@RunWith(AndroidJUnit4::class)
+class TypingTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    @Before
+    fun setUp() {
+        AppDatabase.get(context).clearAllTables()
+        // Straight to the Report tab: set up, and no pop-ups in the way.
+        val y = LocalDate.now().year
+        context.getSharedPreferences("app", 0).edit()
+            .putBoolean("set_up_done", true)
+            .putInt("whats_new_seen", WhatsNew.VERSION)
+            .putBoolean("christmas_card_$y", true)
+            .putBoolean("debrief_seen_$y", true)
+            .putBoolean("debrief_seen_${y - 1}", true)
+            .commit()
+        // Show the on-screen keyboard even if the emulator has a hardware one.
+        instrumentation.uiAutomation.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1").close()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+    }
+
+    @After
+    fun tearDown() {
+        scenario?.close()
+        AppDatabase.get(context).clearAllTables()
+    }
+
+    private fun activity(): Activity {
+        var a: Activity? = null
+        scenario!!.onActivity { a = it }
+        return a!!
+    }
+
+    /** The keyboard's top edge in window pixels, or null while it's hidden. */
+    private fun keyboardTop(): Int? {
+        var top: Int? = null
+        scenario!!.onActivity { a ->
+            val root = a.window.decorView
+            val insets = ViewCompat.getRootWindowInsets(root) ?: return@onActivity
+            if (insets.isVisible(WindowInsetsCompat.Type.ime())) top = root.height - insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+        }
+        return top
+    }
+
+    @Test
+    fun theWordsStayInViewWhileTyping() {
+        compose.waitUntil(15_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        val field = compose.onNode(hasSetTextAction())
+        field.performClick()
+        compose.waitUntil(15_000) { keyboardTop() != null }
+        field.performTextInput("Golf with Dave, lost 3 balls / Pint in the Wellington")
+        compose.waitForIdle()
+        Thread.sleep(500) // let the page settle around the keyboard
+        compose.waitForIdle()
+
+        val density = activity().resources.displayMetrics.density
+        val box = field.fetchSemanticsNode().boundsInWindow
+        val keyboard = keyboardTop()!!
+        val heightDp = box.height / density
+        println("TypingTest: typing area ${heightDp}dp tall, ${box.top}..${box.bottom}px; keyboard from ${keyboard}px")
+        assertTrue("typing area too small: ${heightDp}dp", heightDp >= 120f)
+        assertTrue("typing area runs under the keyboard: ${box.bottom} > $keyboard", box.bottom <= keyboard + 1)
+    }
+}
